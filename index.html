@@ -174,7 +174,6 @@
     .wo-pill.active { background: var(--primary); color: #fff; border-color: var(--primary); }
     .wo-pill.add-pill { background: #ecfeff; color: #0891b2; border-color: #a5f3fc; }
 
-    /* Compact Scan Bar */
     .scan-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
     .scan-box {
       border: 1.5px dashed #cbd5e1;
@@ -193,7 +192,6 @@
     .scan-box:active { background: #eef2ff; }
     .scan-box span { font-size: 16px; }
 
-    /* Inline Zoomable / Scrollable Photo Box */
     .preview-img-wrap {
       position: relative;
       margin-bottom: 10px;
@@ -236,6 +234,10 @@
       font-weight: 600;
       text-decoration: none;
       cursor: pointer;
+    }
+    .drive-status-badge {
+      font-size: 11px;
+      color: #93c5fd;
     }
 
     .kv-row {
@@ -339,7 +341,6 @@
       word-break: break-word;
     }
 
-    /* Sifter Mesh Photo Grid */
     .mesh-grid {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
@@ -388,7 +389,6 @@
       text-decoration: none;
     }
 
-    /* Fullscreen Zoomable Image Modal */
     .zoom-modal {
       position: fixed;
       inset: 0;
@@ -573,7 +573,6 @@
       <div id="woTabs" class="wo-tabs"></div>
 
       <div class="card">
-        <!-- Compact Scan Bar -->
         <div class="scan-grid">
           <label class="scan-box">
             <span>📷</span>Take Photo
@@ -585,13 +584,12 @@
           </label>
         </div>
 
-        <!-- Zoomable / Scrollable Photo Preview -->
         <div id="woImgPreviewWrap" class="preview-img-wrap hidden">
           <div class="preview-scroll-box" onclick="openZoomModal(document.getElementById('woImgPreview').src)">
             <img id="woImgPreview" alt="Work Order Preview" />
           </div>
           <div class="preview-actions">
-            <span>Tap photo to zoom & scroll</span>
+            <span id="woDriveStatus" class="drive-status-badge">Tap photo to zoom</span>
             <div style="display:flex; gap:6px;">
               <button type="button" onclick="openZoomModal(document.getElementById('woImgPreview').src)">🔍 Zoom</button>
               <a id="woDriveLink" class="hidden" target="_blank">Drive ↗</a>
@@ -632,19 +630,16 @@
 
         <div id="batchSummaryPill" class="pill-info hidden"></div>
 
-        <!-- NEW vs CONTINUE -->
         <div class="seg-toggle">
           <button id="btnModeNew" class="seg-btn active" onclick="setWoMode('new')">✨ New</button>
           <button id="btnModeCont" class="seg-btn" onclick="setWoMode('continue')">🔄 Continue</button>
         </div>
 
-        <!-- Shared W/O Checkbox -->
         <label class="check-row">
           <input type="checkbox" id="fSharedWo" onchange="onFieldChange()" />
           <span>Both lines share same W/O</span>
         </label>
 
-        <!-- Completed Batches & Balance Box (shown for Continue OR Shared W/O) -->
         <div id="balanceBox" class="hidden" style="margin-top:8px;">
           <div class="kv-row">
             <div class="kv-label">Completed:</div>
@@ -660,7 +655,6 @@
           </div>
         </div>
 
-        <!-- Starting Batch Indicator -->
         <label class="check-row">
           <input type="checkbox" id="fShowStartBatch" onchange="onFieldChange()" />
           <span>Indicate starting batch (e.g. B031)</span>
@@ -677,7 +671,6 @@
         </button>
       </div>
 
-      <!-- ChatGPT-style Copyable Message -->
       <div class="msg-box">
         <div class="msg-header">
           <span>WhatsApp Message</span>
@@ -757,7 +750,6 @@
 
     <!-- VIEW 5: SIFTER MESH PICTURES -->
     <section id="view-sifter" class="hidden">
-      <!-- Line 1 Sifter Mesh -->
       <div class="card">
         <div style="font-weight:700; color:#2563eb; font-size:15px; margin-bottom:10px;">📦 Line 1 — Sifter Mesh Photos</div>
         <div class="scan-grid">
@@ -773,7 +765,6 @@
         <div id="sifterGridL1" class="mesh-grid"></div>
       </div>
 
-      <!-- Line 2 Sifter Mesh -->
       <div class="card">
         <div style="font-weight:700; color:#9333ea; font-size:15px; margin-bottom:10px;">🏭 Line 2 — Sifter Mesh Photos</div>
         <div class="scan-grid">
@@ -827,28 +818,36 @@
   <!-- MODAL: SETTINGS -->
   <div id="settingsModal" class="modal-backdrop hidden" onclick="closeModalOnBg(event, 'settingsModal')">
     <div class="modal-sheet">
-      <h2 style="margin:0 0 10px; font-size:19px;">Google Drive Connection</h2>
-      <p style="font-size:13px; color:var(--muted); margin:0 0 14px;">
-        Paste your deployed Google Apps Script Web App URL below to enable Drive image saving, Gemini OCR, and Sheet backup.
+      <h2 style="margin:0 0 10px; font-size:19px;">Drive & Fast OCR Settings</h2>
+      <label style="font-size:12px; font-weight:700; color:#334155;">Google Apps Script Web App URL</label>
+      <input id="scriptUrlInput" class="kv-input" placeholder="https://script.google.com/macros/s/.../exec" style="margin:6px 0 14px;" />
+
+      <label style="font-size:12px; font-weight:700; color:#334155;">⚡ Direct Gemini API Key (For 1–2s Ultra-Fast OCR)</label>
+      <p style="font-size:11.5px; color:var(--muted); margin:3px 0 6px;">
+        Saved only on this phone. Bypasses Apps Script delay so OCR finishes in ~1–2 seconds while Drive saves in the background.
       </p>
-      <input id="scriptUrlInput" class="kv-input" placeholder="https://script.google.com/macros/s/.../exec" style="margin-bottom:14px;" />
-      <button class="btn btn-primary" onclick="saveSettings()">Save URL</button>
+      <input id="geminiKeyInput" type="password" class="kv-input" placeholder="AIzaSy..." style="margin-bottom:16px;" />
+
+      <button class="btn btn-primary" onclick="saveSettings()">Save Settings</button>
     </div>
   </div>
 
   <div id="loader" class="loader-overlay hidden">
     <div class="spinner"></div>
-    <div id="loaderText">Working...</div>
+    <div id="loaderText">Reading Work Order...</div>
   </div>
   <div id="toast" class="toast hidden"></div>
 
   <script>
     const STORAGE_KEY = "wo_app_shifts_v1";
     const URL_KEY = "wo_app_script_url";
+    const GEMINI_KEY_STORAGE = "wo_app_gemini_key";
     const MAX_SHIFTS_DISPLAY = 30;
+    const DIRECT_MODELS = ["gemini-3.8-flash-lite", "gemini-2.5-flash-lite", "gemini-3.8-flash"];
 
     let shifts = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
     let scriptUrl = localStorage.getItem(URL_KEY) || "";
+    let geminiKey = localStorage.getItem(GEMINI_KEY_STORAGE) || "";
     let currentView = "home";
     let activeShiftId = null;
     let activeLineKey = "line1";
@@ -862,7 +861,6 @@
     });
 
     function saveLocal() {
-      // Keep max 30 shifts locally to stay fast & clean
       if (shifts.length > MAX_SHIFTS_DISPLAY) shifts = shifts.slice(0, MAX_SHIFTS_DISPLAY);
       localStorage.setItem(STORAGE_KEY, JSON.stringify(shifts));
     }
@@ -1067,10 +1065,17 @@
       const wrap = document.getElementById("woImgPreviewWrap");
       const img = document.getElementById("woImgPreview");
       const link = document.getElementById("woDriveLink");
+      const statusEl = document.getElementById("woDriveStatus");
       if (wo.localPreview) { img.src = wo.localPreview; wrap.classList.remove("hidden"); }
       else { wrap.classList.add("hidden"); }
-      if (wo.imageUrl) { link.href = wo.imageUrl; link.classList.remove("hidden"); }
-      else { link.classList.add("hidden"); }
+      if (wo.imageUrl) {
+        link.href = wo.imageUrl;
+        link.classList.remove("hidden");
+        statusEl.textContent = "✓ Saved to Drive";
+      } else {
+        link.classList.add("hidden");
+        statusEl.textContent = "Tap photo to zoom";
+      }
 
       setWoMode(wo.mode || "new", true);
       updateConditionalBoxes();
@@ -1120,36 +1125,25 @@
 
     function cleanNum(num) { return Number(num.toFixed(2)).toString(); }
 
-    // Smart parser: supports "10", "110-120", "1-25, 45-48, 110-125"
     function parseCompletedBatches(inputStr) {
       if (!inputStr) return null;
       const clean = inputStr.replace(/[bB]/g, "").trim();
       if (!clean) return null;
+      if (/^\d+(\.\d+)?$/.test(clean)) return parseFloat(clean);
 
-      // Single plain number -> means that many batches completed (e.g. 10)
-      if (/^\d+(\.\d+)?$/.test(clean)) {
-        return parseFloat(clean);
-      }
-
-      // Ranges or comma-separated items
       const tokens = clean.split(/[,;+\s]+/).filter(Boolean);
       let totalBatches = 0;
       let valid = false;
-
       for (const tok of tokens) {
         if (tok.includes("-")) {
           const parts = tok.split("-").map(x => parseInt(x, 10));
           if (parts.length === 2 && !isNaN(parts[0]) && !isNaN(parts[1])) {
-            const diff = Math.abs(parts[1] - parts[0]) + 1;
-            totalBatches += diff;
+            totalBatches += Math.abs(parts[1] - parts[0]) + 1;
             valid = true;
           }
         } else {
           const n = parseFloat(tok);
-          if (!isNaN(n)) {
-            totalBatches += n;
-            valid = true;
-          }
+          if (!isNaN(n)) { totalBatches += n; valid = true; }
         }
       }
       return valid ? totalBatches : null;
@@ -1204,18 +1198,11 @@
         headerText
       ];
 
-      if (wo.sharedWo) {
-        lines.push("Both lines shares same W/O");
-      }
-
+      if (wo.sharedWo) lines.push("Both lines shares same W/O");
       lines.push(`*W/O:* ${woLine}`);
       lines.push(`*Lot No.:* ${lotText}`);
       lines.push(`*Product:* ${wo.product}`);
-
-      if (wo.origin) {
-        lines.push(`*Origin:* ${wo.origin}`);
-      }
-
+      if (wo.origin) lines.push(`*Origin:* ${wo.origin}`);
       lines.push(`*Total Quantity:* ${wo.totalQtyMT ? wo.totalQtyMT + "MT" : ""}`);
 
       const showBal = (wo.mode === "continue" || !!wo.sharedWo);
@@ -1234,60 +1221,139 @@
       document.getElementById("woMsgPreview").textContent = lines.join("\n");
     }
 
-    // ==================== IMAGE UPLOAD + OCR ====================
+    // ==================== ULTRA-FAST OCR + BACKGROUND DRIVE UPLOAD ====================
+    async function runDirectGeminiOcr(ocrBase64) {
+      const prompt = `Extract fields from this Production Work Order image and return ONLY valid JSON with these exact keys:
+{
+  "orderNo": "Order No. e.g. PRD26-0697",
+  "customer": "Customer code e.g. CC030",
+  "lotPrefix": "1st Lot No. trimmed up to and including the letter B, removing trailing batch digits e.g. REG11954B001 -> REG11954B",
+  "product": "Short product name (e.g. GOLD LEAF WPC - ZEN or WPC - ZENNOH (Plain Bag)). Prefer the concise name from Specific Instructions if present.",
+  "origin": "Country of origin if mentioned (e.g. CHILE), otherwise empty string \\"\\"",
+  "totalQtyMT": "Total Quantity converted to Metric Tons (MT) as a plain number string (e.g. 150,000 KG -> 150, 100,800 KG -> 100.8)"
+}`;
+
+      let lastErr = "Gemini OCR failed";
+      for (const model of DIRECT_MODELS) {
+        try {
+          const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(geminiKey)}`;
+          const res = await fetch(url, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              contents: [{
+                parts: [
+                  { text: prompt },
+                  { inline_data: { mime_type: "image/jpeg", data: ocrBase64 } }
+                ]
+              }],
+              generationConfig: { responseMimeType: "application/json", temperature: 0.1 }
+            })
+          });
+          const data = await res.json();
+          if (res.ok && data.candidates && data.candidates[0]) {
+            let txt = data.candidates[0].content.parts[0].text || "";
+            txt = txt.replace(/^```json\s*/i, "").replace(/```$/i, "").trim();
+            return JSON.parse(txt);
+          }
+          lastErr = (data.error && data.error.message) ? data.error.message : `HTTP ${res.status}`;
+        } catch (e) {
+          lastErr = e.message;
+        }
+      }
+      throw new Error(lastErr);
+    }
+
     async function handleImageUpload(event) {
       const file = event.target.files[0];
       if (!file) return;
 
-      showLoader("Compressing & scanning image...");
+      const wo = getActiveWo();
+      const shiftName = getActiveShift().name;
+      const lineName = activeLineKey === "line1" ? "Line 1" : "Line 2";
+
+      showLoader("⚡ Reading Work Order...");
       try {
-        const compressedDataUrl = await compressImage(file, 1600, 0.82);
-        const wo = getActiveWo();
-        wo.localPreview = compressedDataUrl;
+        // 1. Compress lightweight 1024px image for fast OCR & high-res 1600px for Drive
+        const [ocrDataUrl, archiveDataUrl] = await Promise.all([
+          compressImage(file, 1024, 0.72),
+          compressImage(file, 1600, 0.82)
+        ]);
+
+        wo.localPreview = archiveDataUrl;
         loadWoIntoForm();
 
-        if (!scriptUrl) {
+        // 2. Fire Drive upload in the BACKGROUND (does NOT block OCR!)
+        if (scriptUrl) {
+          const statusEl = document.getElementById("woDriveStatus");
+          if (statusEl) statusEl.textContent = "☁️ Saving to Drive...";
+          fetch(scriptUrl, {
+            method: "POST",
+            headers: { "Content-Type": "text/plain;charset=utf-8" },
+            body: JSON.stringify({
+              action: "upload_wo_image",
+              shiftName,
+              lineName,
+              mimeType: "image/jpeg",
+              imageBase64: archiveDataUrl.split(",")[1]
+            })
+          })
+          .then(r => r.json())
+          .then(json => {
+            if (json.status === "ok" && json.imageUrl) {
+              wo.imageUrl = json.imageUrl;
+              saveLocal();
+              syncToCloud();
+              if (getActiveWo() === wo) {
+                const link = document.getElementById("woDriveLink");
+                const st = document.getElementById("woDriveStatus");
+                if (link) { link.href = wo.imageUrl; link.classList.remove("hidden"); }
+                if (st) st.textContent = "✓ Saved to Drive";
+              }
+            }
+          })
+          .catch(() => {});
+        }
+
+        // 3. Run Fast OCR (Direct from phone if API key set, otherwise via Apps Script ocr_only)
+        const ocrBase64 = ocrDataUrl.split(",")[1];
+        let extracted = null;
+
+        if (geminiKey) {
+          extracted = await runDirectGeminiOcr(ocrBase64);
+        } else if (scriptUrl) {
+          const res = await fetch(scriptUrl, {
+            method: "POST",
+            headers: { "Content-Type": "text/plain;charset=utf-8" },
+            body: JSON.stringify({
+              action: "ocr_only",
+              mimeType: "image/jpeg",
+              imageBase64: ocrBase64
+            })
+          });
+          const json = await res.json();
+          if (json.status === "ok" && json.extracted) extracted = json.extracted;
+          else throw new Error(json.warning || json.message || "OCR failed");
+        } else {
           hideLoader();
-          showToast("Preview loaded. Connect Drive URL in ⚙ Settings for OCR!");
+          showToast("Preview loaded. Add Drive URL or Gemini Key in ⚙ Settings!");
           return;
         }
 
-        const base64Data = compressedDataUrl.split(",")[1];
-        const res = await fetch(scriptUrl, {
-          method: "POST",
-          headers: { "Content-Type": "text/plain;charset=utf-8" },
-          body: JSON.stringify({
-            action: "ocr_and_upload",
-            shiftName: getActiveShift().name,
-            lineName: activeLineKey === "line1" ? "Line 1" : "Line 2",
-            mimeType: "image/jpeg",
-            imageBase64: base64Data
-          })
-        });
-        const json = await res.json();
-
-        if (json.status === "ok") {
-          wo.imageUrl = json.imageUrl || "";
-          if (json.extracted) {
-            const ex = json.extracted;
-            if (ex.orderNo) wo.orderNo = ex.orderNo;
-            if (ex.customer) wo.customer = ex.customer;
-            if (ex.lotPrefix) wo.lotPrefix = ex.lotPrefix;
-            if (ex.product) wo.product = ex.product;
-            wo.origin = ex.origin || "";
-            if (ex.totalQtyMT) wo.totalQtyMT = String(ex.totalQtyMT).replace(/[^\d.]/g, "");
-            showToast("Scanned & saved to Drive!");
-          } else if (json.warning) {
-            showToast(json.warning);
-          }
+        if (extracted) {
+          if (extracted.orderNo) wo.orderNo = extracted.orderNo;
+          if (extracted.customer) wo.customer = extracted.customer;
+          if (extracted.lotPrefix) wo.lotPrefix = extracted.lotPrefix;
+          if (extracted.product) wo.product = extracted.product;
+          wo.origin = extracted.origin || "";
+          if (extracted.totalQtyMT) wo.totalQtyMT = String(extracted.totalQtyMT).replace(/[^\d.]/g, "");
           saveLocal();
           syncToCloud();
           loadWoIntoForm();
-        } else {
-          showToast("Error: " + json.message);
+          showToast("⚡ Extracted!");
         }
       } catch (err) {
-        showToast("Upload failed: " + err.message);
+        showToast("OCR failed: " + err.message);
       } finally {
         hideLoader();
         event.target.value = "";
@@ -1548,20 +1614,9 @@
       document.getElementById("zoomModal").classList.remove("hidden");
     }
 
-    function closeZoomModal() {
-      document.getElementById("zoomModal").classList.add("hidden");
-    }
-
-    function changeZoom(delta) {
-      currentZoom = Math.min(4, Math.max(1, currentZoom + delta));
-      applyZoom();
-    }
-
-    function resetZoom() {
-      currentZoom = 1;
-      applyZoom();
-    }
-
+    function closeZoomModal() { document.getElementById("zoomModal").classList.add("hidden"); }
+    function changeZoom(delta) { currentZoom = Math.min(4, Math.max(1, currentZoom + delta)); applyZoom(); }
+    function resetZoom() { currentZoom = 1; applyZoom(); }
     function applyZoom() {
       const img = document.getElementById("zoomModalImg");
       img.style.width = (currentZoom * 100) + "%";
@@ -1571,14 +1626,17 @@
     // ==================== CLOUD SYNC & SETTINGS ====================
     function openSettings() {
       document.getElementById("scriptUrlInput").value = scriptUrl;
+      document.getElementById("geminiKeyInput").value = geminiKey;
       document.getElementById("settingsModal").classList.remove("hidden");
     }
 
     function saveSettings() {
       scriptUrl = document.getElementById("scriptUrlInput").value.trim();
+      geminiKey = document.getElementById("geminiKeyInput").value.trim();
       localStorage.setItem(URL_KEY, scriptUrl);
+      localStorage.setItem(GEMINI_KEY_STORAGE, geminiKey);
       document.getElementById("settingsModal").classList.add("hidden");
-      showToast("Drive URL saved!");
+      showToast("Settings saved!");
       if (scriptUrl) syncFromCloud();
     }
 
