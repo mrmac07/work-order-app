@@ -844,7 +844,7 @@
     const URL_KEY = "wo_app_script_url";
     const GEMINI_KEY_STORAGE = "wo_app_gemini_key";
     const MAX_SHIFTS_DISPLAY = 30;
-    const DIRECT_MODELS = ["gemini-2.5-flash-lite", "gemini-3.8-flash", "gemini-2.0-flash"];
+    const DIRECT_MODELS = ["gemini-3.8-flash", "gemini-3.8-flash-lite"];
     let activeAbortController = null;
 
     function cancelActiveLoader() {
@@ -1273,31 +1273,44 @@
       let lastErr = "Gemini OCR failed";
       for (let i = 0; i < DIRECT_MODELS.length; i++) {
         const model = DIRECT_MODELS[i];
-        showLoader(`⚡ Scanning (${model})...`);
-        try {
-          const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(geminiKey)}`;
-          const res = await fetchWithTimeout(url, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              contents: [{
-                parts: [
-                  { text: prompt },
-                  { inline_data: { mime_type: "image/jpeg", data: ocrBase64 } }
-                ]
-              }],
-              generationConfig: { responseMimeType: "application/json", temperature: 0.1 }
-            })
-          }, 15000);
-          const data = await res.json();
-          if (res.ok && data.candidates && data.candidates[0]) {
-            let txt = data.candidates[0].content.parts[0].text || "";
-            txt = txt.replace(/^```json\s*/i, "").replace(/```$/i, "").trim();
-            return JSON.parse(txt);
+        for (let attempt = 1; attempt <= 2; attempt++) {
+          showLoader(attempt === 1 ? `⚡ Scanning (${model})...` : `⚡ Retrying (${model})...`);
+          try {
+            const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(geminiKey)}`;
+            const res = await fetchWithTimeout(url, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                contents: [{
+                  parts: [
+                    { text: prompt },
+                    { inline_data: { mime_type: "image/jpeg", data: ocrBase64 } }
+                  ]
+                }],
+                generationConfig: { responseMimeType: "application/json", temperature: 0.1 }
+              })
+            }, 18000);
+            const data = await res.json();
+            if (res.ok && data.candidates && data.candidates[0]) {
+              let txt = data.candidates[0].content.parts[0].text || "";
+              txt = txt.replace(/^```json\s*/i, "").replace(/```$/i, "").trim();
+              return JSON.parse(txt);
+            }
+            lastErr = (data.error && data.error.message) ? data.error.message : `HTTP ${res.status}`;
+            const isBusy = res.status === 503 || res.status === 429 || /high demand|overloaded|unavailable|rate/i.test(lastErr);
+            if (isBusy && attempt === 1) {
+              await new Promise(r => setTimeout(r, 1500));
+              continue;
+            }
+            break;
+          } catch (e) {
+            lastErr = (e.name === "AbortError") ? "Request timed out (18s)" : e.message;
+            if (attempt === 1 && e.name !== "AbortError") {
+              await new Promise(r => setTimeout(r, 1200));
+              continue;
+            }
+            break;
           }
-          lastErr = (data.error && data.error.message) ? data.error.message : `HTTP ${res.status}`;
-        } catch (e) {
-          lastErr = (e.name === "AbortError") ? "Request timed out (15s)" : e.message;
         }
       }
       throw new Error(lastErr);
