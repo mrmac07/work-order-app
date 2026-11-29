@@ -211,16 +211,15 @@
     }
     .preview-scroll-box {
       width: 100%;
-      height: 170px;
+      height: 200px;
       overflow: auto;
       -webkit-overflow-scrolling: touch;
-      display: flex;
-      align-items: center;
-      justify-content: center;
+      display: block;
       cursor: zoom-in;
       position: relative;
+      background: #0f172a;
     }
-    .preview-scroll-box img { max-width: 100%; height: auto; display: block; }
+    .preview-scroll-box img { width: 100%; height: auto; display: block; }
     .preview-actions {
       display: flex;
       justify-content: space-between;
@@ -446,6 +445,68 @@
       border-collapse: collapse;
       font-size: 11px;
       background: #fff;
+    }
+    .md-table-compact {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12.5px;
+      background: #fff;
+    }
+    .md-table-compact th, .md-table-compact td {
+      border: 1px solid #334155;
+      padding: 7px 6px;
+      text-align: center;
+      vertical-align: middle;
+    }
+    .md-table-compact th {
+      background: #f8fafc;
+      font-weight: 700;
+      color: #0f172a;
+    }
+    .pdf-icon-btn {
+      background: #fee2e2;
+      color: #dc2626;
+      border: 1.5px solid #fecaca;
+      border-radius: 10px;
+      padding: 5px 10px;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .pdf-icon-btn:active { transform: scale(0.95); }
+    .md-pdf-modal {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.88);
+      z-index: 420;
+      display: flex;
+      flex-direction: column;
+    }
+    .md-pdf-modal-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 14px;
+      background: #0f172a;
+      color: #fff;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .md-pdf-modal-body {
+      flex: 1;
+      overflow: auto;
+      padding: 14px;
+      background: #e2e8f0;
+    }
+    .md-pdf-sheet {
+      background: #fff;
+      padding: 14px;
+      border-radius: 10px;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.18);
+      overflow-x: auto;
     }
     .md-table th, .md-table td {
       border: 1px solid #334155;
@@ -866,26 +927,20 @@
         ✅ Save MD Test (Auto ✓ All 5 Test Pieces)
       </button>
 
-      <!-- LINE 1 MD TABLE -->
+      <!-- LINE 1 MD PREVIEW TABLE (Time, WO, Batch & Lot No.) -->
       <div class="card" style="margin-top:14px;">
-        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
-          <div style="font-weight:700; color:#2563eb; font-size:14.5px;">📋 Line 1 — Metal Detector Log</div>
-          <div style="display:flex; gap:6px;">
-            <button class="btn btn-outline btn-sm" onclick="printMdTable('Line 1')">🖨️ Print PDF</button>
-            <button class="btn btn-soft btn-sm" onclick="saveMdPdfToDrive('Line 1')">☁️ Save PDF</button>
-          </div>
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+          <div style="font-weight:700; color:#2563eb; font-size:14.5px;">📋 Line 1 — MD Log</div>
+          <button class="pdf-icon-btn" onclick="openMdPdfPreview('Line 1')" title="View Full MD PDF with Tick Marks">📄 PDF</button>
         </div>
         <div id="mdTableWrapL1" class="md-table-wrap"></div>
       </div>
 
-      <!-- LINE 2 MD TABLE -->
+      <!-- LINE 2 MD PREVIEW TABLE (Time, WO, Batch & Lot No.) -->
       <div class="card">
-        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
-          <div style="font-weight:700; color:#9333ea; font-size:14.5px;">📋 Line 2 — Metal Detector Log</div>
-          <div style="display:flex; gap:6px;">
-            <button class="btn btn-outline btn-sm" onclick="printMdTable('Line 2')">🖨️ Print PDF</button>
-            <button class="btn btn-soft btn-sm" onclick="saveMdPdfToDrive('Line 2')">☁️ Save PDF</button>
-          </div>
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+          <div style="font-weight:700; color:#9333ea; font-size:14.5px;">📋 Line 2 — MD Log</div>
+          <button class="pdf-icon-btn" onclick="openMdPdfPreview('Line 2')" title="View Full MD PDF with Tick Marks">📄 PDF</button>
         </div>
         <div id="mdTableWrapL2" class="md-table-wrap"></div>
       </div>
@@ -952,6 +1007,24 @@
     </div>
   </div>
 
+  <!-- FULL MD PDF PREVIEW MODAL -->
+  <div id="mdPdfModal" class="md-pdf-modal hidden">
+    <div class="md-pdf-modal-bar">
+      <div id="mdPdfModalTitle" style="font-weight:700; font-size:15px;">Line 1 — MD Log Preview</div>
+      <div style="display:flex; gap:6px;">
+        <button class="zoom-btn" style="background:#2563eb; font-size:12px;" onclick="printMdTable(activeMdPdfLine)">🖨️ Print</button>
+        <button class="zoom-btn" style="background:#059669; font-size:12px;" onclick="saveMdPdfToDrive(activeMdPdfLine)">☁️ Save to Drive</button>
+        <button class="zoom-btn" style="background:#ef4444; font-size:12px;" onclick="closeMdPdfPreview()">✕</button>
+      </div>
+    </div>
+    <div class="md-pdf-modal-body">
+      <div class="md-pdf-sheet">
+        <div id="mdPdfModalSub" style="text-align:center; font-size:13px; font-weight:700; margin-bottom:8px;"></div>
+        <div id="mdPdfModalContent"></div>
+      </div>
+    </div>
+  </div>
+
   <!-- MODAL: NEW SHIFT -->
   <div id="newShiftModal" class="modal-backdrop hidden" onclick="closeModalOnBg(event, 'newShiftModal')">
     <div class="modal-sheet">
@@ -1003,8 +1076,96 @@
     let currentZoom = 1;
     let currentWoRawMsg = "";
     let currentMdRawMsg = "";
+    let activeMdPdfLine = "Line 1";
 
-    window.addEventListener("DOMContentLoaded", () => {
+    // ==================== INDEXEDDB IMAGE CACHE (NEVER LOSE PHOTOS ON REFRESH) ====================
+    const IMG_DB_NAME = "wo_app_img_cache_v1";
+    const IMG_STORE = "images";
+    let imgDbPromise = null;
+
+    function openImgDb() {
+      if (imgDbPromise) return imgDbPromise;
+      imgDbPromise = new Promise((resolve, reject) => {
+        const req = indexedDB.open(IMG_DB_NAME, 1);
+        req.onupgradeneeded = () => {
+          if (!req.result.objectStoreNames.contains(IMG_STORE)) {
+            req.result.createObjectStore(IMG_STORE);
+          }
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+      return imgDbPromise;
+    }
+
+    async function cacheImg(key, dataUrl) {
+      if (!key || !dataUrl) return;
+      try {
+        const db = await openImgDb();
+        const tx = db.transaction(IMG_STORE, "readwrite");
+        tx.objectStore(IMG_STORE).put(dataUrl, key);
+      } catch (e) {}
+    }
+
+    async function getCachedImg(key) {
+      if (!key) return "";
+      try {
+        const db = await openImgDb();
+        return await new Promise(res => {
+          const tx = db.transaction(IMG_STORE, "readonly");
+          const req = tx.objectStore(IMG_STORE).get(key);
+          req.onsuccess = () => res(req.result || "");
+          req.onerror = () => res("");
+        });
+      } catch (e) { return ""; }
+    }
+
+    async function hydrateShiftImages(shift) {
+      if (!shift) return;
+      ensureShiftStruct(shift);
+      for (const w of [...shift.line1, ...shift.line2]) {
+        if (!w.localPreview) {
+          const c = await getCachedImg("wo_" + w.id);
+          if (c) w.localPreview = c;
+        }
+        for (const p of (w.fgPhotos || [])) {
+          if (!p.thumb) {
+            const c = await getCachedImg(p.id);
+            if (c) p.thumb = c;
+          }
+        }
+      }
+      for (const m of [...shift.sifterMesh.line1, ...shift.sifterMesh.line2]) {
+        if (!m.thumb) {
+          const c = await getCachedImg(m.id);
+          if (c) m.thumb = c;
+        }
+      }
+    }
+
+    // ==================== BACKGROUND UPLOAD QUEUE (MAX 2 AT ONCE = NO LAG) ====================
+    const uploadQueue = [];
+    let activeUploads = 0;
+    const MAX_CONCURRENT_UPLOADS = 2;
+
+    function enqueueUpload(taskFn) {
+      uploadQueue.push(taskFn);
+      processUploadQueue();
+    }
+
+    function processUploadQueue() {
+      while (activeUploads < MAX_CONCURRENT_UPLOADS && uploadQueue.length > 0) {
+        const fn = uploadQueue.shift();
+        activeUploads++;
+        Promise.resolve().then(fn).finally(() => {
+          activeUploads--;
+          processUploadQueue();
+        });
+      }
+    }
+
+    window.addEventListener("DOMContentLoaded", async () => {
+      for (const s of shifts) await hydrateShiftImages(s);
       renderShiftsList();
       if (scriptUrl) syncFromCloud(true);
     });
@@ -1129,6 +1290,13 @@
       shifts.unshift(newShift);
       saveLocal();
       syncToCloud();
+      if (scriptUrl) {
+        fetch(scriptUrl, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({ action: "init_shift_folders", shiftName: name })
+        }).catch(() => {});
+      }
       document.getElementById("newShiftModal").classList.add("hidden");
       openShift(newShift.id);
     }
@@ -1280,8 +1448,14 @@
       const link = document.getElementById("woDriveLink");
       const statusEl = document.getElementById("woDriveStatus");
       const previewSrc = wo.localPreview || (wo.fileId ? `https://drive.google.com/thumbnail?id=${wo.fileId}&sz=w1000` : "");
-      if (previewSrc) { img.src = previewSrc; wrap.classList.remove("hidden"); }
-      else { wrap.classList.add("hidden"); }
+      if (previewSrc) {
+        img.src = previewSrc;
+        wrap.classList.remove("hidden");
+        const sb = wrap.querySelector(".preview-scroll-box");
+        if (sb) sb.scrollTop = 0;
+      } else {
+        wrap.classList.add("hidden");
+      }
       if (wo.imageUrl) {
         link.href = wo.imageUrl;
         link.classList.remove("hidden");
@@ -1479,18 +1653,23 @@
         out.lotPrefix = lp;
       }
 
-      // Extract Quantity in KG and convert to MT
-      const qtyMatch = text.match(/Quantity\s*[:;.|]?\s*([\d,\s]+(?:\.\d+)?)\s*(KG|KGS|KQ|MT)?/i)
-                    || text.match(/\b(\d{2,3},\d{3})\s*(?:KG|KGS)?\b/i);
-      if (qtyMatch) {
-        const cleanedNum = qtyMatch[1].replace(/[,\s]/g, "");
-        let num = parseFloat(cleanedNum);
-        const unit = (qtyMatch[2] || "").toUpperCase();
-        if (!isNaN(num)) {
-          if (unit !== "MT" && (unit.startsWith("K") || num >= 1000)) {
-            num = num / 1000;
-          }
-          out.totalQtyMT = Number(num.toFixed(2)).toString();
+      // Extract Quantity in KG (always KG on sheet) and convert to MT
+      let kgVal = null;
+      // Pattern A: "Quantity" followed within 40 chars (even across newline) by a number
+      const mQtyLabel = text.match(/Quantity[\s:;.|_-]{0,25}([\d]{2,3}[,.\s]?\d{3}|\d{4,6})/i);
+      // Pattern B: Any 4-6 digit number right before KG / KGS / KQ
+      const mBeforeKg = text.match(/([\d]{2,3}[,.\s]?\d{3}|\d{4,6})\s*(?:KG|KGS|KQ|K6)\b/i);
+      // Pattern C: Standalone 5-6 digit comma number like 150,000 or 100,800 or 50,400
+      const mCommaKg = text.match(/\b(\d{2,3},\d{3})\b/);
+
+      const rawKgStr = (mQtyLabel && mQtyLabel[1]) || (mBeforeKg && mBeforeKg[1]) || (mCommaKg && mCommaKg[1]) || "";
+      if (rawKgStr) {
+        // Normalize OCR punctuation (e.g. "150.000" or "150 000" or "150,000" -> 150000)
+        const digitsOnly = rawKgStr.replace(/[,.\s]/g, "");
+        const parsedKg = parseFloat(digitsOnly);
+        if (!isNaN(parsedKg) && parsedKg > 0) {
+          kgVal = parsedKg;
+          out.totalQtyMT = Number((kgVal / 1000).toFixed(2)).toString();
         }
       }
 
@@ -1559,9 +1738,10 @@
       try {
         const loadedImg = await loadImageOnce(file);
         const ocrDataUrl = resizeLoadedImg(loadedImg, 1400, 0.85, true);
-        const archiveDataUrl = resizeLoadedImg(loadedImg, 1500, 0.80, false);
+        const archiveDataUrl = resizeLoadedImg(loadedImg, 1200, 0.75, false);
 
         wo.localPreview = archiveDataUrl;
+        await cacheImg("wo_" + wo.id, archiveDataUrl);
         loadWoIntoForm();
 
         // Run local OCR first so we know the WO folder name before uploading to Drive
@@ -1833,9 +2013,53 @@
       `;
     }
 
+    function buildCompactMdTableHtml(lineName) {
+      const shift = getActiveShift();
+      const rows = (shift.mdLogs || []).filter(l => l.lineName === lineName);
+      let bodyRows = "";
+      if (!rows.length) {
+        bodyRows = `<tr><td colspan="4" style="padding:12px; color:#64748b;">No ${lineName} MD logs yet</td></tr>`;
+      } else {
+        bodyRows = rows.map(r => `
+          <tr>
+            <td><b>${r.mdTime || ""}</b></td>
+            <td>${r.orderNo || ""}</td>
+            <td>${r.fullLot || ""}</td>
+            <td><button class="md-row-del" onclick="deleteMdLog('${r.id}')">✕</button></td>
+          </tr>
+        `).join("");
+      }
+      return `
+        <table class="md-table-compact">
+          <thead>
+            <tr>
+              <th style="width:62px;">Time</th>
+              <th>Work Order No.</th>
+              <th>Batch &amp; Lot No.</th>
+              <th style="width:36px;">Del</th>
+            </tr>
+          </thead>
+          <tbody>${bodyRows}</tbody>
+        </table>
+      `;
+    }
+
     function renderMdTables() {
-      document.getElementById("mdTableWrapL1").innerHTML = buildMdTableHtml("Line 1", false);
-      document.getElementById("mdTableWrapL2").innerHTML = buildMdTableHtml("Line 2", false);
+      document.getElementById("mdTableWrapL1").innerHTML = buildCompactMdTableHtml("Line 1");
+      document.getElementById("mdTableWrapL2").innerHTML = buildCompactMdTableHtml("Line 2");
+    }
+
+    function openMdPdfPreview(lineName) {
+      activeMdPdfLine = lineName;
+      const shift = getActiveShift();
+      document.getElementById("mdPdfModalTitle").textContent = `${lineName} — Full MD Log`;
+      document.getElementById("mdPdfModalSub").textContent = `METAL DETECTOR VERIFICATION LOG — ${lineName.toUpperCase()} (${shift.name})`;
+      document.getElementById("mdPdfModalContent").innerHTML = buildMdTableHtml(lineName, true);
+      document.getElementById("mdPdfModal").classList.remove("hidden");
+    }
+
+    function closeMdPdfPreview() {
+      document.getElementById("mdPdfModal").classList.add("hidden");
     }
 
     function buildPrintableMdDocument(lineName) {
@@ -1998,7 +2222,7 @@
         const file = files[i];
         const loaded = await loadImageOnce(file);
         const thumb = resizeLoadedImg(loaded, 360, 0.70, false);
-        const full = resizeLoadedImg(loaded, 1500, 0.80, false);
+        const full = resizeLoadedImg(loaded, 1200, 0.75, false);
 
         const item = {
           id: "mesh_" + Date.now() + "_" + i + "_" + Math.floor(Math.random()*99),
@@ -2007,12 +2231,13 @@
           fileId: "",
           uploadPct: scriptUrl ? 5 : 100
         };
+        await cacheImg(item.id, thumb);
         shift.sifterMesh[lineKey].push(item);
         saveLocal();
         if (currentView === "sifter") renderAllPicturesView();
 
         if (scriptUrl) {
-          uploadJsonWithProgress(scriptUrl, {
+          enqueueUpload(() => uploadJsonWithProgress(scriptUrl, {
             action: "upload_mesh_picture",
             shiftName: shift.name,
             lineName: lineLabel,
@@ -2033,7 +2258,7 @@
           }).catch(() => {
             item.uploadPct = 100;
             updatePhotoProgressDom(item.id, 100);
-          });
+          }));
         }
       }
       if (scriptUrl) showToast(`Uploading ${files.length} photo(s) in background...`);
@@ -2056,7 +2281,7 @@
         const file = files[i];
         const loaded = await loadImageOnce(file);
         const thumb = resizeLoadedImg(loaded, 360, 0.70, false);
-        const full = resizeLoadedImg(loaded, 1500, 0.80, false);
+        const full = resizeLoadedImg(loaded, 1200, 0.75, false);
 
         const item = {
           id: "fg_" + Date.now() + "_" + i + "_" + Math.floor(Math.random()*99),
@@ -2065,12 +2290,13 @@
           fileId: "",
           uploadPct: scriptUrl ? 5 : 100
         };
+        await cacheImg(item.id, thumb);
         wo.fgPhotos.push(item);
         saveLocal();
         if (currentView === "sifter") renderAllPicturesView();
 
         if (scriptUrl) {
-          uploadJsonWithProgress(scriptUrl, {
+          enqueueUpload(() => uploadJsonWithProgress(scriptUrl, {
             action: "upload_fg_picture",
             shiftName: shift.name,
             lineName: lineLabel,
@@ -2092,7 +2318,7 @@
           }).catch(() => {
             item.uploadPct = 100;
             updatePhotoProgressDom(item.id, 100);
-          });
+          }));
         }
       }
       if (scriptUrl) showToast(`Uploading ${files.length} FG photo(s) in background...`);
@@ -2232,8 +2458,11 @@
         const json = await res.json();
         if (json.status === "ok" && Array.isArray(json.shifts) && json.shifts.length) {
           shifts = json.shifts.slice(0, MAX_SHIFTS_DISPLAY);
+          for (const s of shifts) await hydrateShiftImages(s);
           saveLocal();
           if (currentView === "home") renderShiftsList();
+          else if (currentView === "line") loadWoIntoForm();
+          else if (currentView === "sifter") renderAllPicturesView();
           if (!silent) showToast("Synced from Drive!");
         }
       } catch (err) {
