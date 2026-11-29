@@ -36,7 +36,7 @@
       font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
       background: var(--bg);
       color: var(--text);
-      padding-bottom: 40px;
+      padding-bottom: 44px;
     }
 
     .topbar {
@@ -69,7 +69,7 @@
     }
     .icon-btn:active { transform: scale(0.95); }
 
-    .container { max-width: 560px; margin: 0 auto; padding: 14px; }
+    .container { max-width: 600px; margin: 0 auto; padding: 14px; }
     .hidden { display: none !important; }
 
     .btn {
@@ -90,6 +90,7 @@
     .btn-primary { background: var(--primary-grad); color: #fff; box-shadow: 0 6px 16px rgba(79, 70, 229, 0.28); }
     .btn-soft { background: #eef2ff; color: var(--primary); }
     .btn-success { background: var(--md-grad); color: #fff; }
+    .btn-danger-soft { background: #fee2e2; color: #dc2626; }
     .btn-outline { background: #fff; color: var(--text); border: 1.5px solid var(--border); }
     .btn-sm { padding: 7px 11px; font-size: 12px; border-radius: 10px; width: auto; }
 
@@ -154,12 +155,19 @@
     .tile p { margin: 3px 0 0; font-size: 12.5px; opacity: 0.92; }
     .tile-icon { font-size: 28px; background: rgba(255,255,255,0.2); width: 48px; height: 48px; border-radius: 14px; display: flex; align-items: center; justify-content: center; }
 
+    .wo-tabs-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
     .wo-tabs {
       display: flex;
       gap: 8px;
       overflow-x: auto;
-      padding-bottom: 6px;
-      margin-bottom: 10px;
+      padding-bottom: 4px;
+      flex: 1;
     }
     .wo-pill {
       padding: 7px 13px;
@@ -210,12 +218,9 @@
       align-items: center;
       justify-content: center;
       cursor: zoom-in;
+      position: relative;
     }
-    .preview-scroll-box img {
-      max-width: 100%;
-      height: auto;
-      display: block;
-    }
+    .preview-scroll-box img { max-width: 100%; height: auto; display: block; }
     .preview-actions {
       display: flex;
       justify-content: space-between;
@@ -236,10 +241,7 @@
       text-decoration: none;
       cursor: pointer;
     }
-    .drive-status-badge {
-      font-size: 11px;
-      color: #93c5fd;
-    }
+    .drive-status-badge { font-size: 11px; color: #93c5fd; }
 
     .kv-row {
       display: grid;
@@ -300,48 +302,57 @@
     }
     .seg-btn.active { background: #fff; color: var(--primary); box-shadow: 0 2px 6px rgba(0,0,0,0.08); }
 
-    .msg-box {
-      background: #0f172a;
-      color: #f8fafc;
+    /* WHATSAPP GREEN PREVIEW BOX */
+    .wa-box {
+      background: #efeae2;
       border-radius: 16px;
       overflow: hidden;
       margin-top: 12px;
-      box-shadow: 0 10px 24px rgba(15, 23, 42, 0.18);
+      box-shadow: 0 8px 20px rgba(7, 94, 84, 0.16);
+      border: 1px solid #d1d7db;
     }
-    .msg-header {
-      background: #1e293b;
-      padding: 9px 14px;
+    .wa-header {
+      background: #075e54;
+      padding: 10px 14px;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      font-size: 12px;
-      color: #94a3b8;
-      font-weight: 600;
+      font-size: 13px;
+      color: #ffffff;
+      font-weight: 700;
     }
     .copy-btn {
-      background: rgba(255,255,255,0.12);
+      background: rgba(255,255,255,0.2);
       border: none;
       color: #fff;
       padding: 6px 12px;
       border-radius: 8px;
       font-size: 12px;
-      font-weight: 600;
+      font-weight: 700;
       cursor: pointer;
       display: inline-flex;
       align-items: center;
       gap: 5px;
     }
-    .copy-btn.copied { background: #10b981; }
-    .msg-body {
-      padding: 13px;
-      white-space: pre-wrap;
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      font-size: 12.5px;
-      line-height: 1.5;
-      margin: 0;
-      word-break: break-word;
+    .copy-btn.copied { background: #25d366; color: #052e16; }
+    .wa-chat-area {
+      padding: 12px;
     }
+    .wa-bubble {
+      background: #d9fdd3;
+      color: #111b21;
+      border-radius: 12px 12px 2px 12px;
+      padding: 10px 13px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-size: 13.5px;
+      line-height: 1.48;
+      white-space: pre-wrap;
+      word-break: break-word;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
+    }
+    .wa-bubble b { font-weight: 700; color: #0b141a; }
 
+    /* PHOTO GRID + BACKGROUND PROGRESS OVERLAY */
     .mesh-grid {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
@@ -366,7 +377,7 @@
       position: absolute;
       top: 4px;
       right: 4px;
-      background: rgba(239, 68, 68, 0.9);
+      background: rgba(239, 68, 68, 0.92);
       color: #fff;
       border: none;
       width: 22px;
@@ -377,6 +388,7 @@
       display: flex;
       align-items: center;
       justify-content: center;
+      z-index: 5;
     }
     .mesh-drive-badge {
       position: absolute;
@@ -388,8 +400,106 @@
       padding: 2px 5px;
       border-radius: 5px;
       text-decoration: none;
+      z-index: 4;
+    }
+    .upload-overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.68);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      padding: 8px;
+      z-index: 6;
+    }
+    .upload-pct {
+      font-size: 13px;
+      font-weight: 800;
+      margin-bottom: 5px;
+    }
+    .upload-bar-bg {
+      width: 82%;
+      height: 6px;
+      background: rgba(255,255,255,0.28);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .upload-bar-fill {
+      height: 100%;
+      background: #22c55e;
+      transition: width 0.25s ease;
     }
 
+    /* MD LOG TABLES (MATCHING FORM) */
+    .md-table-wrap {
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      margin-top: 8px;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+    }
+    .md-table {
+      width: 100%;
+      min-width: 680px;
+      border-collapse: collapse;
+      font-size: 11px;
+      background: #fff;
+    }
+    .md-table th, .md-table td {
+      border: 1px solid #334155;
+      padding: 5px 4px;
+      text-align: center;
+      vertical-align: middle;
+    }
+    .md-table th {
+      background: #f8fafc;
+      font-weight: 700;
+      color: #0f172a;
+    }
+    .md-note-cell {
+      text-align: left !important;
+      font-size: 10px;
+      font-weight: 400 !important;
+      line-height: 1.35;
+      padding: 5px 8px !important;
+      background: #ffffff !important;
+    }
+    .md-tick {
+      color: #16a34a;
+      font-weight: 900;
+      font-size: 14px;
+    }
+    .md-row-del {
+      background: #fee2e2;
+      color: #dc2626;
+      border: none;
+      border-radius: 6px;
+      padding: 2px 6px;
+      font-size: 11px;
+      cursor: pointer;
+    }
+
+    /* FG WO Sub-Card */
+    .fg-wo-block {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px;
+      margin-top: 10px;
+      background: #f8fafc;
+    }
+    .fg-wo-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: #1e293b;
+      margin-bottom: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    /* ZOOM MODAL */
     .zoom-modal {
       position: fixed;
       inset: 0;
@@ -571,7 +681,10 @@
 
     <!-- VIEW 3: LINE 1 / LINE 2 -->
     <section id="view-line" class="hidden">
-      <div id="woTabs" class="wo-tabs"></div>
+      <div class="wo-tabs-bar">
+        <div id="woTabs" class="wo-tabs"></div>
+        <button class="btn btn-danger-soft btn-sm" onclick="deleteCurrentWo()" title="Delete this Work Order">🗑 Delete</button>
+      </div>
 
       <div class="card">
         <div class="scan-grid">
@@ -588,6 +701,10 @@
         <div id="woImgPreviewWrap" class="preview-img-wrap hidden">
           <div class="preview-scroll-box" onclick="openZoomModal(document.getElementById('woImgPreview').src)">
             <img id="woImgPreview" alt="Work Order Preview" />
+            <div id="woUploadOverlay" class="upload-overlay hidden">
+              <div id="woUploadPct" class="upload-pct">0%</div>
+              <div class="upload-bar-bg"><div id="woUploadBar" class="upload-bar-fill" style="width:0%"></div></div>
+            </div>
           </div>
           <div class="preview-actions">
             <span id="woDriveStatus" class="drive-status-badge">Tap photo to zoom</span>
@@ -672,14 +789,17 @@
         </button>
       </div>
 
-      <div class="msg-box">
-        <div class="msg-header">
-          <span>WhatsApp Message</span>
-          <button id="copyWoBtn" class="copy-btn" onclick="copyText('woMsgPreview', 'copyWoBtn')">
+      <!-- WHATSAPP GREEN PREVIEW -->
+      <div class="wa-box">
+        <div class="wa-header">
+          <span>💬 WhatsApp Preview</span>
+          <button id="copyWoBtn" class="copy-btn" onclick="copyRawText(currentWoRawMsg, 'copyWoBtn')">
             📋 Copy
           </button>
         </div>
-        <pre id="woMsgPreview" class="msg-body"></pre>
+        <div class="wa-chat-area">
+          <div id="woMsgPreview" class="wa-bubble"></div>
+        </div>
       </div>
     </section>
 
@@ -729,27 +849,49 @@
         </div>
       </div>
 
-      <div class="msg-box">
-        <div class="msg-header">
-          <span>MD Verification Message</span>
-          <button id="copyMdBtn" class="copy-btn" onclick="copyText('mdMsgPreview', 'copyMdBtn')">
+      <!-- WHATSAPP GREEN PREVIEW FOR MD -->
+      <div class="wa-box">
+        <div class="wa-header">
+          <span>💬 MD Verification Message</span>
+          <button id="copyMdBtn" class="copy-btn" onclick="copyRawText(currentMdRawMsg, 'copyMdBtn')">
             📋 Copy
           </button>
         </div>
-        <pre id="mdMsgPreview" class="msg-body"></pre>
+        <div class="wa-chat-area">
+          <div id="mdMsgPreview" class="wa-bubble"></div>
+        </div>
       </div>
 
       <button class="btn btn-success" style="margin-top:14px;" onclick="logMdToSheet()">
-        ✅ Save MD Test to History & Drive
+        ✅ Save MD Test (Auto ✓ All 5 Test Pieces)
       </button>
 
-      <div id="mdHistoryBox" class="card hidden" style="margin-top:14px;">
-        <div style="font-weight:700; margin-bottom:8px; font-size:14px;">Recent MD Logs (This Shift)</div>
-        <div id="mdHistoryList" style="font-size:12px; color:var(--muted);"></div>
+      <!-- LINE 1 MD TABLE -->
+      <div class="card" style="margin-top:14px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+          <div style="font-weight:700; color:#2563eb; font-size:14.5px;">📋 Line 1 — Metal Detector Log</div>
+          <div style="display:flex; gap:6px;">
+            <button class="btn btn-outline btn-sm" onclick="printMdTable('Line 1')">🖨️ Print PDF</button>
+            <button class="btn btn-soft btn-sm" onclick="saveMdPdfToDrive('Line 1')">☁️ Save PDF</button>
+          </div>
+        </div>
+        <div id="mdTableWrapL1" class="md-table-wrap"></div>
+      </div>
+
+      <!-- LINE 2 MD TABLE -->
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+          <div style="font-weight:700; color:#9333ea; font-size:14.5px;">📋 Line 2 — Metal Detector Log</div>
+          <div style="display:flex; gap:6px;">
+            <button class="btn btn-outline btn-sm" onclick="printMdTable('Line 2')">🖨️ Print PDF</button>
+            <button class="btn btn-soft btn-sm" onclick="saveMdPdfToDrive('Line 2')">☁️ Save PDF</button>
+          </div>
+        </div>
+        <div id="mdTableWrapL2" class="md-table-wrap"></div>
       </div>
     </section>
 
-    <!-- VIEW 5: PICTURES (SIFTER MESH & FG) -->
+    <!-- VIEW 5: PICTURES (SIFTER MESH & PER-WO FG PICTURES) -->
     <section id="view-sifter" class="hidden">
       <div class="card">
         <div style="font-weight:700; color:#2563eb; font-size:15px; margin-bottom:10px;">📦 Line 1 — Sifter Mesh</div>
@@ -782,18 +924,13 @@
       </div>
 
       <div class="card">
-        <div style="font-weight:700; color:#059669; font-size:15px; margin-bottom:10px;">✅ FG Pictures</div>
-        <div class="scan-grid">
-          <label class="scan-box">
-            <span>📷</span>Take Photo
-            <input type="file" accept="image/*" capture="environment" class="hidden" onchange="handleSifterUpload(event, 'fg')" />
-          </label>
-          <label class="scan-box">
-            <span>🖼️</span>Upload Photos
-            <input type="file" accept="image/*" multiple class="hidden" onchange="handleSifterUpload(event, 'fg')" />
-          </label>
-        </div>
-        <div id="sifterGridFG" class="mesh-grid"></div>
+        <div style="font-weight:700; color:#059669; font-size:15px; margin-bottom:4px;">✅ FG Pictures — Line 1 (By Work Order)</div>
+        <div id="fgContainerL1"></div>
+      </div>
+
+      <div class="card">
+        <div style="font-weight:700; color:#059669; font-size:15px; margin-bottom:4px;">✅ FG Pictures — Line 2 (By Work Order)</div>
+        <div id="fgContainerL2"></div>
       </div>
     </section>
 
@@ -836,7 +973,7 @@
     <div class="modal-sheet">
       <h2 style="margin:0 0 10px; font-size:19px;">Google Drive Connection</h2>
       <p style="font-size:12.5px; color:var(--muted); margin:0 0 10px;">
-        OCR now runs 100% directly on your phone (no AI or API key needed). Paste your Google Apps Script URL below only for Drive photo & Sheet backup.
+        OCR runs directly on your device. Paste your Google Apps Script Web App URL below to sync Drive folders, MD PDFs, and Google Sheets.
       </p>
       <label style="font-size:12px; font-weight:700; color:#334155;">Google Apps Script Web App URL</label>
       <input id="scriptUrlInput" class="kv-input" placeholder="https://script.google.com/macros/s/.../exec" style="margin:6px 0 16px;" />
@@ -847,43 +984,25 @@
   <div id="loader" class="loader-overlay hidden">
     <div class="spinner"></div>
     <div id="loaderText">Reading Work Order...</div>
-    <button type="button" onclick="cancelActiveLoader()" style="margin-top:8px; background:rgba(255,255,255,0.18); color:#fff; border:1px solid rgba(255,255,255,0.35); padding:7px 16px; border-radius:10px; font-size:13px; font-weight:600; cursor:pointer;">Cancel</button>
+    <button type="button" onclick="hideLoader()" style="margin-top:8px; background:rgba(255,255,255,0.18); color:#fff; border:1px solid rgba(255,255,255,0.35); padding:7px 16px; border-radius:10px; font-size:13px; font-weight:600; cursor:pointer;">Close</button>
   </div>
   <div id="toast" class="toast hidden"></div>
 
   <script>
     const STORAGE_KEY = "wo_app_shifts_v1";
     const URL_KEY = "wo_app_script_url";
-    const GEMINI_KEY_STORAGE = "wo_app_gemini_key";
     const MAX_SHIFTS_DISPLAY = 30;
-    const DIRECT_MODELS = ["gemini-3.8-flash", "gemini-3.8-flash-lite"];
-    let activeAbortController = null;
-
-    function cancelActiveLoader() {
-      if (activeAbortController) { activeAbortController.abort(); activeAbortController = null; }
-      hideLoader();
-      showToast("Cancelled");
-    }
-
-    async function fetchWithTimeout(url, options, timeoutMs = 15000) {
-      activeAbortController = new AbortController();
-      const timer = setTimeout(() => activeAbortController.abort(), timeoutMs);
-      try {
-        return await fetch(url, { ...options, signal: activeAbortController.signal });
-      } finally {
-        clearTimeout(timer);
-      }
-    }
 
     let shifts = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
     let scriptUrl = localStorage.getItem(URL_KEY) || "";
-    let geminiKey = localStorage.getItem(GEMINI_KEY_STORAGE) || "";
     let currentView = "home";
     let activeShiftId = null;
     let activeLineKey = "line1";
     let activeWoIdx = 0;
     let newShiftType = "Day shift";
     let currentZoom = 1;
+    let currentWoRawMsg = "";
+    let currentMdRawMsg = "";
 
     window.addEventListener("DOMContentLoaded", () => {
       renderShiftsList();
@@ -892,7 +1011,21 @@
 
     function saveLocal() {
       if (shifts.length > MAX_SHIFTS_DISPLAY) shifts = shifts.slice(0, MAX_SHIFTS_DISPLAY);
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(shifts));
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(shifts));
+      } catch (e) {
+        // If localStorage is full due to many thumbnails, strip oldest shift thumbs
+        const trimmed = shifts.map((s, idx) => idx > 3 ? {
+          ...s,
+          line1: (s.line1 || []).map(w => ({ ...w, localPreview: "", fgPhotos: (w.fgPhotos || []).map(p => ({ ...p, thumb: "" })) })),
+          line2: (s.line2 || []).map(w => ({ ...w, localPreview: "", fgPhotos: (w.fgPhotos || []).map(p => ({ ...p, thumb: "" })) })),
+          sifterMesh: s.sifterMesh ? {
+            line1: (s.sifterMesh.line1 || []).map(m => ({ ...m, thumb: "" })),
+            line2: (s.sifterMesh.line2 || []).map(m => ({ ...m, thumb: "" }))
+          } : { line1: [], line2: [] }
+        } : s);
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(trimmed)); } catch (_) {}
+      }
     }
 
     function getActiveShift() { return shifts.find(s => s.id === activeShiftId); }
@@ -904,15 +1037,28 @@
         totalQtyMT: "", batchSizeMT: "1.2", mode: "new",
         sharedWo: false, completedInput: "", remainingMT: "",
         showStartBatch: false, startBatch: "",
-        imageUrl: "", localPreview: ""
+        imageUrl: "", fileId: "", localPreview: "",
+        fgPhotos: []
       };
     }
 
-    function ensureSifterObj(shift) {
-      if (!shift.sifterMesh) shift.sifterMesh = { line1: [], line2: [], fg: [] };
+    function ensureShiftStruct(shift) {
+      if (!shift.line1 || !shift.line1.length) shift.line1 = [makeEmptyWo()];
+      if (!shift.line2 || !shift.line2.length) shift.line2 = [makeEmptyWo()];
+      shift.line1.forEach(w => { if (!w.fgPhotos) w.fgPhotos = []; });
+      shift.line2.forEach(w => { if (!w.fgPhotos) w.fgPhotos = []; });
+      if (!shift.mdLogs) shift.mdLogs = [];
+      if (!shift.sifterMesh) shift.sifterMesh = { line1: [], line2: [] };
       if (!shift.sifterMesh.line1) shift.sifterMesh.line1 = [];
       if (!shift.sifterMesh.line2) shift.sifterMesh.line2 = [];
-      if (!shift.sifterMesh.fg) shift.sifterMesh.fg = [];
+    }
+
+    function formatWhatsAppHtml(raw) {
+      const escaped = String(raw || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;");
+      return escaped.replace(/\*([^*\n]+)\*/g, "<b>$1</b>");
     }
 
     function showView(view) {
@@ -928,6 +1074,7 @@
         document.getElementById("headerSub").textContent = "Shift & WhatsApp Assistant";
         renderShiftsList();
       } else if (view === "shift") {
+        ensureShiftStruct(shift);
         document.getElementById("headerTitle").textContent = shift.name;
         document.getElementById("headerSub").textContent = "Select Line, MD, or Pictures";
         updateShiftHubSummaries();
@@ -976,7 +1123,7 @@
         id: "shift_" + Date.now(), name, type: newShiftType,
         createdAt: new Date().toISOString(),
         line1: [makeEmptyWo()], line2: [makeEmptyWo()],
-        mdLogs: [], sifterMesh: { line1: [], line2: [], fg: [] }
+        mdLogs: [], sifterMesh: { line1: [], line2: [] }
       };
 
       shifts.unshift(newShift);
@@ -984,6 +1131,14 @@
       syncToCloud();
       document.getElementById("newShiftModal").classList.add("hidden");
       openShift(newShift.id);
+    }
+
+    function countAllPics(s) {
+      const m1 = (s.sifterMesh && s.sifterMesh.line1) ? s.sifterMesh.line1.length : 0;
+      const m2 = (s.sifterMesh && s.sifterMesh.line2) ? s.sifterMesh.line2.length : 0;
+      const fg1 = (s.line1 || []).reduce((acc, w) => acc + ((w.fgPhotos || []).length), 0);
+      const fg2 = (s.line2 || []).reduce((acc, w) => acc + ((w.fgPhotos || []).length), 0);
+      return m1 + m2 + fg1 + fg2;
     }
 
     function renderShiftsList() {
@@ -1001,9 +1156,7 @@
         const l1Count = (s.line1 || []).filter(w => w.orderNo).length;
         const l2Count = (s.line2 || []).filter(w => w.orderNo).length;
         const mdCount = (s.mdLogs || []).length;
-        const meshCount = ((s.sifterMesh && s.sifterMesh.line1) ? s.sifterMesh.line1.length : 0) +
-                          ((s.sifterMesh && s.sifterMesh.line2) ? s.sifterMesh.line2.length : 0) +
-                          ((s.sifterMesh && s.sifterMesh.fg) ? s.sifterMesh.fg.length : 0);
+        const picsCount = countAllPics(s);
         const isDay = s.type === "Day shift";
         return `
           <div class="card shift-card" onclick="openShift('${s.id}')">
@@ -1012,7 +1165,7 @@
               <span class="shift-badge ${isDay ? 'badge-day' : 'badge-night'}">
                 ${isDay ? '☀️ Day Shift' : '🌙 Night Shift'}
               </span>
-              <div class="shift-meta">L1: ${l1Count} • L2: ${l2Count} • MD: ${mdCount} • Pics: ${meshCount}</div>
+              <div class="shift-meta">L1: ${l1Count} • L2: ${l2Count} • MD: ${mdCount} • Pics: ${picsCount}</div>
             </div>
             <button class="delete-btn" onclick="deleteShift(event, '${s.id}')" title="Delete Shift">🗑</button>
           </div>
@@ -1033,7 +1186,7 @@
 
     function updateShiftHubSummaries() {
       const s = getActiveShift();
-      ensureSifterObj(s);
+      ensureShiftStruct(s);
       const l1Last = s.line1[s.line1.length - 1];
       const l2Last = s.line2[s.line2.length - 1];
       document.getElementById("hubL1Summary").textContent = l1Last && l1Last.orderNo
@@ -1041,14 +1194,14 @@
       document.getElementById("hubL2Summary").textContent = l2Last && l2Last.orderNo
         ? `Active: ${l2Last.orderNo} (${s.line2.length} WO)` : "Tap to scan or enter Work Order";
       document.getElementById("hubMdSummary").textContent = `${(s.mdLogs || []).length} tests logged this shift`;
-      document.getElementById("hubSifterSummary").textContent = `L1: ${s.sifterMesh.line1.length} • L2: ${s.sifterMesh.line2.length} • FG: ${s.sifterMesh.fg.length}`;
+      document.getElementById("hubSifterSummary").textContent = `${countAllPics(s)} total photo(s) (Mesh & FG)`;
     }
 
     // ==================== LINE 1 & LINE 2 ====================
     function openLine(lineKey) {
       activeLineKey = lineKey;
       const shift = getActiveShift();
-      if (!shift[lineKey] || !shift[lineKey].length) shift[lineKey] = [makeEmptyWo()];
+      ensureShiftStruct(shift);
       activeWoIdx = shift[lineKey].length - 1;
       showView("line");
       renderWoTabs();
@@ -1077,6 +1230,34 @@
       showToast("New Work Order added");
     }
 
+    function deleteCurrentWo() {
+      const list = getActiveShift()[activeLineKey];
+      const wo = list[activeWoIdx];
+      const label = wo.orderNo || ("WO #" + (activeWoIdx + 1));
+      if (!confirm(`Delete ${label}?`)) return;
+
+      if (scriptUrl && wo.fileId) {
+        fetch(scriptUrl, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({ action: "delete_drive_file", fileId: wo.fileId })
+        }).catch(() => {});
+      }
+
+      if (list.length > 1) {
+        list.splice(activeWoIdx, 1);
+        activeWoIdx = Math.max(0, activeWoIdx - 1);
+      } else {
+        list[0] = makeEmptyWo();
+        activeWoIdx = 0;
+      }
+      saveLocal();
+      syncToCloud();
+      renderWoTabs();
+      loadWoIntoForm();
+      showToast("Work Order deleted");
+    }
+
     function getActiveWo() { return getActiveShift()[activeLineKey][activeWoIdx]; }
 
     function loadWoIntoForm() {
@@ -1098,7 +1279,8 @@
       const img = document.getElementById("woImgPreview");
       const link = document.getElementById("woDriveLink");
       const statusEl = document.getElementById("woDriveStatus");
-      if (wo.localPreview) { img.src = wo.localPreview; wrap.classList.remove("hidden"); }
+      const previewSrc = wo.localPreview || (wo.fileId ? `https://drive.google.com/thumbnail?id=${wo.fileId}&sz=w1000` : "");
+      if (previewSrc) { img.src = previewSrc; wrap.classList.remove("hidden"); }
       else { wrap.classList.add("hidden"); }
       if (wo.imageUrl) {
         link.href = wo.imageUrl;
@@ -1250,10 +1432,11 @@
       lines.push("");
       lines.push("First bag sealing, weight, bulkiness and stencilling checked – all found OK sir.");
 
-      document.getElementById("woMsgPreview").textContent = lines.join("\n");
+      currentWoRawMsg = lines.join("\n");
+      document.getElementById("woMsgPreview").innerHTML = formatWhatsAppHtml(currentWoRawMsg);
     }
 
-    // ==================== LOCAL ON-DEVICE OCR (NO AI / NO API KEY) ====================
+    // ==================== LOCAL ON-DEVICE OCR (KG -> MT) ====================
     let tessWorker = null;
 
     function loadImageOnce(file) {
@@ -1281,16 +1464,13 @@
       const text = rawText.replace(/\r/g, "");
       const out = { orderNo: "", customer: "", lotPrefix: "", product: "", origin: "", totalQtyMT: "" };
 
-      // 1. Order No (e.g. PRD26-0697 or PRD26-0640)
       const woMatch = text.match(/\b(PRD\d{2}[-\s]?\d{3,5})\b/i);
       if (woMatch) out.orderNo = woMatch[1].replace(/\s+/g, "-").toUpperCase();
 
-      // 2. Customer Code (e.g. CC030, CA022)
       const custMatch = text.match(/Customer\s*[:;.|]?\s*([A-Z]{2}\d{2,4})\b/i)
                      || text.match(/\bFOR\s+([A-Z]{2}\d{2,4})\b/i);
       if (custMatch) out.customer = custMatch[1].toUpperCase();
 
-      // 3. Lot Prefix (e.g. REG11954B001 -> REG11954B)
       const lotMatch = text.match(/\b(REG\d{4,6}B)\d*\b/i)
                     || text.match(/1st\s*Lot\s*No\.?\s*[:;.|]?\s*([A-Z]{2,4}\d{4,6}B?)/i);
       if (lotMatch) {
@@ -1299,24 +1479,26 @@
         out.lotPrefix = lp;
       }
 
-      // 4. Quantity (convert KG to MT automatically)
-      const qtyMatch = text.match(/Quantity\s*[:;.|]?\s*([\d,]+(?:\.\d+)?)\s*(KG|MT)?/i);
+      // Extract Quantity in KG and convert to MT
+      const qtyMatch = text.match(/Quantity\s*[:;.|]?\s*([\d,\s]+(?:\.\d+)?)\s*(KG|KGS|KQ|MT)?/i)
+                    || text.match(/\b(\d{2,3},\d{3})\s*(?:KG|KGS)?\b/i);
       if (qtyMatch) {
-        let num = parseFloat(qtyMatch[1].replace(/,/g, ""));
+        const cleanedNum = qtyMatch[1].replace(/[,\s]/g, "");
+        let num = parseFloat(cleanedNum);
         const unit = (qtyMatch[2] || "").toUpperCase();
         if (!isNaN(num)) {
-          if (unit === "KG" || num >= 1000) num = num / 1000;
+          if (unit !== "MT" && (unit.startsWith("K") || num >= 1000)) {
+            num = num / 1000;
+          }
           out.totalQtyMT = Number(num.toFixed(2)).toString();
         }
       }
 
-      // 5. Origin (e.g. ORIGIN: CHILE)
       const origMatch = text.match(/ORIGIN\s*[:;.-]?\s*([A-Z][A-Z\s]{1,18})/i);
       if (origMatch) {
         out.origin = origMatch[1].split(/[\n\r,.|]/)[0].trim().toUpperCase();
       }
 
-      // 6. Product (check Specific Instructions first, then Item No. line)
       const specProd = text.match(/TO\s+PACK\s+(?:PLAIN\s+BAG\s*[-:]?\s*)?([A-Z0-9\s\-\/]+?)(?:\s*[-:]?\s*ORIGIN|\n)/i);
       if (specProd && specProd[1].trim().length > 2) {
         out.product = specProd[1].trim();
@@ -1343,6 +1525,28 @@
       return parseWorkOrderText(text || "");
     }
 
+    // Background XHR upload with real progress %
+    function uploadJsonWithProgress(url, payloadObj, onProgress) {
+      return new Promise((resolve, reject) => {
+        const xhr = new XMLHttpRequest();
+        xhr.open("POST", url, true);
+        xhr.setRequestHeader("Content-Type", "text/plain;charset=utf-8");
+        xhr.upload.onprogress = (e) => {
+          if (e.lengthComputable) {
+            const pct = Math.min(92, Math.round((e.loaded / e.total) * 90));
+            if (onProgress) onProgress(pct);
+          }
+        };
+        xhr.onload = () => {
+          if (onProgress) onProgress(100);
+          try { resolve(JSON.parse(xhr.responseText)); }
+          catch (err) { reject(new Error("Invalid response")); }
+        };
+        xhr.onerror = () => reject(new Error("Network error"));
+        xhr.send(JSON.stringify(payloadObj));
+      });
+    }
+
     async function handleImageUpload(event) {
       const file = event.target.files[0];
       if (!file) return;
@@ -1360,38 +1564,7 @@
         wo.localPreview = archiveDataUrl;
         loadWoIntoForm();
 
-        // Fire Drive upload in the BACKGROUND
-        if (scriptUrl) {
-          const statusEl = document.getElementById("woDriveStatus");
-          if (statusEl) statusEl.textContent = "☁️ Saving to Drive...";
-          fetch(scriptUrl, {
-            method: "POST",
-            headers: { "Content-Type": "text/plain;charset=utf-8" },
-            body: JSON.stringify({
-              action: "upload_wo_image",
-              shiftName,
-              lineName,
-              mimeType: "image/jpeg",
-              imageBase64: archiveDataUrl.split(",")[1]
-            })
-          })
-          .then(r => r.json())
-          .then(json => {
-            if (json.status === "ok" && json.imageUrl) {
-              wo.imageUrl = json.imageUrl;
-              saveLocal();
-              syncToCloud();
-              if (getActiveWo() === wo) {
-                const link = document.getElementById("woDriveLink");
-                const st = document.getElementById("woDriveStatus");
-                if (link) { link.href = wo.imageUrl; link.classList.remove("hidden"); }
-                if (st) st.textContent = "✓ Saved to Drive";
-              }
-            }
-          })
-          .catch(() => {});
-        }
-
+        // Run local OCR first so we know the WO folder name before uploading to Drive
         const extracted = await runLocalOcr(ocrDataUrl);
         let foundAny = false;
         if (extracted.orderNo) { wo.orderNo = extracted.orderNo; foundAny = true; }
@@ -1402,36 +1575,54 @@
         if (extracted.totalQtyMT) { wo.totalQtyMT = extracted.totalQtyMT; foundAny = true; }
 
         saveLocal();
-        syncToCloud();
         loadWoIntoForm();
+        hideLoader();
         showToast(foundAny ? "⚡ Extracted on device!" : "Photo loaded — please verify fields");
+
+        // Fire Drive upload in BACKGROUND with progress bar overlay
+        if (scriptUrl) {
+          const overlay = document.getElementById("woUploadOverlay");
+          const pctEl = document.getElementById("woUploadPct");
+          const barEl = document.getElementById("woUploadBar");
+          const statusEl = document.getElementById("woDriveStatus");
+          if (overlay) overlay.classList.remove("hidden");
+          if (statusEl) statusEl.textContent = "☁️ Uploading to Drive...";
+
+          uploadJsonWithProgress(scriptUrl, {
+            action: "upload_wo_image",
+            shiftName,
+            lineName,
+            woName: wo.orderNo || ("WO_" + (activeWoIdx + 1)),
+            mimeType: "image/jpeg",
+            imageBase64: archiveDataUrl.split(",")[1]
+          }, (pct) => {
+            if (getActiveWo() === wo && pctEl && barEl) {
+              pctEl.textContent = pct + "%";
+              barEl.style.width = pct + "%";
+            }
+          }).then(json => {
+            if (json.status === "ok") {
+              wo.imageUrl = json.imageUrl || "";
+              wo.fileId = json.fileId || "";
+              saveLocal();
+              syncToCloud();
+              if (getActiveWo() === wo) {
+                if (overlay) overlay.classList.add("hidden");
+                const link = document.getElementById("woDriveLink");
+                if (link && wo.imageUrl) { link.href = wo.imageUrl; link.classList.remove("hidden"); }
+                if (statusEl) statusEl.textContent = "✓ Saved to Drive";
+              }
+            }
+          }).catch(() => {
+            if (getActiveWo() === wo && overlay) overlay.classList.add("hidden");
+          });
+        }
       } catch (err) {
+        hideLoader();
         showToast("OCR error: " + err.message);
       } finally {
-        hideLoader();
         event.target.value = "";
       }
-    }
-
-    function compressImage(file, maxWidth, quality) {
-      return new Promise((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onload = e => {
-          const img = new Image();
-          img.onload = () => {
-            let w = img.width, h = img.height;
-            if (w > maxWidth) { h = Math.round((h * maxWidth) / w); w = maxWidth; }
-            const canvas = document.createElement("canvas");
-            canvas.width = w; canvas.height = h;
-            canvas.getContext("2d").drawImage(img, 0, 0, w, h);
-            resolve(canvas.toDataURL("image/jpeg", quality));
-          };
-          img.onerror = reject;
-          img.src = e.target.result;
-        };
-        reader.onerror = reject;
-        reader.readAsDataURL(file);
-      });
     }
 
     async function saveAndLogWo() {
@@ -1463,7 +1654,7 @@
       }
     }
 
-    // ==================== METAL DETECTOR ====================
+    // ==================== METAL DETECTOR + TABLES + PDF ====================
     function getRoundedTimeStr() {
       const now = new Date();
       let mins = Math.round(now.getMinutes() / 5) * 5;
@@ -1478,6 +1669,7 @@
     }
 
     function openMD() {
+      ensureShiftStruct(getActiveShift());
       showView("md");
       populateMdDropdown("mdL1Select", getActiveShift().line1);
       populateMdDropdown("mdL2Select", getActiveShift().line2);
@@ -1486,7 +1678,7 @@
       document.getElementById("mdL1Batch").value = "";
       document.getElementById("mdL2Batch").value = "";
       renderMdMessage();
-      renderMdHistory();
+      renderMdTables();
     }
 
     function populateMdDropdown(selectId, woList) {
@@ -1521,30 +1713,40 @@
       if (b1 && document.getElementById("mdL1Batch").value.trim()) parts.push(b1.text);
       if (b2 && document.getElementById("mdL2Batch").value.trim()) parts.push(b2.text);
 
-      document.getElementById("mdMsgPreview").textContent = parts.length
+      currentMdRawMsg = parts.length
         ? parts.join("\n")
         : "Enter a batch number for Line 1 or Line 2 above to generate the message.";
+      document.getElementById("mdMsgPreview").innerHTML = formatWhatsAppHtml(currentMdRawMsg);
     }
 
     async function logMdToSheet() {
-      const msg = document.getElementById("mdMsgPreview").textContent;
-      if (msg.startsWith("Enter a batch")) return showToast("Enter at least one batch number");
+      if (currentMdRawMsg.startsWith("Enter a batch")) return showToast("Enter at least one batch number");
 
       const shift = getActiveShift();
-      const entry = { time: new Date().toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'}), msg };
+      const b1 = buildMdLineBlock("Line 1", "line1", "mdL1Enabled", "mdL1Select", "mdL1Batch", "mdL1Time");
+      const b2 = buildMdLineBlock("Line 2", "line2", "mdL2Enabled", "mdL2Select", "mdL2Batch", "mdL2Time");
+      const items = [];
+      if (b1 && document.getElementById("mdL1Batch").value.trim()) items.push(b1);
+      if (b2 && document.getElementById("mdL2Batch").value.trim()) items.push(b2);
+
       shift.mdLogs = shift.mdLogs || [];
-      shift.mdLogs.unshift(entry);
+      items.forEach(item => {
+        shift.mdLogs.push({
+          id: "md_" + Date.now() + "_" + Math.floor(Math.random()*999),
+          lineName: item.lineName,
+          mdTime: item.mdTime,
+          orderNo: item.orderNo,
+          fullLot: item.fullLot,
+          verified: true,
+          msg: item.text
+        });
+      });
+
       saveLocal();
-      renderMdHistory();
+      renderMdTables();
       syncToCloud();
 
       if (scriptUrl) {
-        const b1 = buildMdLineBlock("Line 1", "line1", "mdL1Enabled", "mdL1Select", "mdL1Batch", "mdL1Time");
-        const b2 = buildMdLineBlock("Line 2", "line2", "mdL2Enabled", "mdL2Select", "mdL2Batch", "mdL2Time");
-        const items = [];
-        if (b1 && document.getElementById("mdL1Batch").value.trim()) items.push(b1);
-        if (b2 && document.getElementById("mdL2Batch").value.trim()) items.push(b2);
-
         for (const item of items) {
           fetch(scriptUrl, {
             method: "POST",
@@ -1556,119 +1758,373 @@
           }).catch(() => {});
         }
       }
-      showToast("MD Test logged!");
+      showToast("MD Test saved with ✓ verified ticks!");
     }
 
-    function renderMdHistory() {
-      const logs = getActiveShift().mdLogs || [];
-      const box = document.getElementById("mdHistoryBox");
-      const list = document.getElementById("mdHistoryList");
-      if (!logs.length) { box.classList.add("hidden"); return; }
-      box.classList.remove("hidden");
-      list.innerHTML = logs.map(l => `
-        <div style="padding:8px 0; border-bottom:1px solid #f1f5f9; white-space:pre-wrap;">${l.msg}</div>
-      `).join("");
+    function deleteMdLog(id) {
+      if (!confirm("Remove this MD entry?")) return;
+      const shift = getActiveShift();
+      shift.mdLogs = (shift.mdLogs || []).filter(l => l.id !== id);
+      saveLocal();
+      syncToCloud();
+      renderMdTables();
     }
 
-    // ==================== PICTURES (SIFTER MESH & FG) ====================
+    function buildMdTableHtml(lineName, forPrint = false) {
+      const shift = getActiveShift();
+      const rows = (shift.mdLogs || []).filter(l => l.lineName === lineName);
+      const ticks = `<td class="md-tick">✓</td>`.repeat(10);
+
+      let bodyRows = "";
+      if (!rows.length && !forPrint) {
+        bodyRows = `<tr><td colspan="14" style="padding:14px; color:#64748b;">No ${lineName} MD logs yet</td></tr>`;
+      } else {
+        bodyRows = rows.map(r => `
+          <tr>
+            <td><b>${r.mdTime || ""}</b></td>
+            <td>${r.orderNo || ""}</td>
+            <td>${r.fullLot || ""}</td>
+            ${ticks}
+            ${forPrint ? "" : `<td><button class="md-row-del" onclick="deleteMdLog('${r.id}')">✕</button></td>`}
+          </tr>
+        `).join("");
+
+        // Add blank printable rows to look like an official form if printing
+        if (forPrint) {
+          const minRows = Math.max(0, 10 - rows.length);
+          for (let i = 0; i < minRows; i++) {
+            bodyRows += `<tr><td style="height:24px;"></td><td></td><td></td>${"<td></td>".repeat(10)}</tr>`;
+          }
+        }
+      }
+
+      return `
+        <table class="md-table">
+          <thead>
+            <tr>
+              <th rowspan="3" style="width:58px;">Time</th>
+              <th rowspan="3" style="width:92px;">Work<br/>Order No.</th>
+              <th rowspan="3" style="width:118px;">Batch &amp; Lot No.</th>
+              <th colspan="10" class="md-note-cell">
+                <div style="text-align:center; font-weight:700; font-size:11px; margin-bottom:2px;">TEST PIECES + PRODUCT</div>
+                <b>Note:</b><br/>
+                If test piece is detected / affected bag is rejected, please mark ‘✓’<br/>
+                If test piece not detected / affected bag not rejected, please mark ‘X’
+              </th>
+              ${forPrint ? "" : `<th rowspan="3" style="width:32px;">Del</th>`}
+            </tr>
+            <tr>
+              <th colspan="2">Fe 3.0mm</th>
+              <th colspan="2">Non-Fe<br/>4.0mm<br/>Brass</th>
+              <th colspan="2">Non-Fe<br/>4.0mm<br/>Ph Br</th>
+              <th colspan="2">Non-Fe<br/>4.0mm<br/>Alu</th>
+              <th colspan="2">SUS 316<br/>4.0mm</th>
+            </tr>
+            <tr>
+              <th>De</th><th>Re</th>
+              <th>De</th><th>Re</th>
+              <th>De</th><th>Re</th>
+              <th>De</th><th>Re</th>
+              <th>De</th><th>Re</th>
+            </tr>
+          </thead>
+          <tbody>${bodyRows}</tbody>
+        </table>
+      `;
+    }
+
+    function renderMdTables() {
+      document.getElementById("mdTableWrapL1").innerHTML = buildMdTableHtml("Line 1", false);
+      document.getElementById("mdTableWrapL2").innerHTML = buildMdTableHtml("Line 2", false);
+    }
+
+    function buildPrintableMdDocument(lineName) {
+      const shift = getActiveShift();
+      const tableHtml = buildMdTableHtml(lineName, true);
+      return `<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8" />
+<title>MD Log - ${lineName} - ${shift.name}</title>
+<style>
+  @page { size: A4 landscape; margin: 12mm; }
+  body { font-family: Arial, sans-serif; color: #000; margin: 0; }
+  h2 { margin: 0 0 4px; font-size: 16px; text-align: center; }
+  .meta { text-align: center; font-size: 12px; margin-bottom: 12px; color: #333; }
+  .md-table { width: 100%; border-collapse: collapse; font-size: 11px; }
+  .md-table th, .md-table td { border: 1px solid #000; padding: 5px 4px; text-align: center; vertical-align: middle; }
+  .md-note-cell { text-align: left !important; font-size: 10px; font-weight: normal; padding: 5px 8px !important; }
+  .md-tick { color: #16a34a; font-weight: bold; font-size: 14px; }
+</style>
+</head>
+<body>
+  <h2>METAL DETECTOR VERIFICATION LOG — ${lineName.toUpperCase()}</h2>
+  <div class="meta">Shift: <b>${shift.name}</b></div>
+  ${tableHtml}
+</body>
+</html>`;
+    }
+
+    function printMdTable(lineName) {
+      const win = window.open("", "_blank");
+      if (!win) return showToast("Please allow popups to print PDF");
+      win.document.write(buildPrintableMdDocument(lineName));
+      win.document.close();
+      win.focus();
+      setTimeout(() => win.print(), 300);
+    }
+
+    async function saveMdPdfToDrive(lineName) {
+      if (!scriptUrl) return showToast("Connect Drive URL in ⚙ Settings first");
+      const shift = getActiveShift();
+      showToast(`Saving ${lineName} MD PDF to Drive...`);
+      try {
+        const res = await fetch(scriptUrl, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({
+            action: "save_md_pdf",
+            shiftName: shift.name,
+            lineName: lineName,
+            htmlContent: buildPrintableMdDocument(lineName)
+          })
+        });
+        const json = await res.json();
+        if (json.status === "ok") showToast(`✓ ${lineName} MD PDF saved in Drive!`);
+        else showToast("PDF error: " + json.message);
+      } catch (err) {
+        showToast("Failed to save MD PDF");
+      }
+    }
+
+    // ==================== PICTURES (SIFTER MESH & PER-WO FG) ====================
     function openSifter() {
-      ensureSifterObj(getActiveShift());
+      ensureShiftStruct(getActiveShift());
       showView("sifter");
-      renderSifterGrids();
+      renderAllPicturesView();
       if (scriptUrl) syncDeletedFilesFromDrive();
     }
 
-    function renderSifterGrids() {
+    function renderAllPicturesView() {
       const s = getActiveShift();
-      ensureSifterObj(s);
-      renderSingleSifterGrid("sifterGridL1", s.sifterMesh.line1, "line1");
-      renderSingleSifterGrid("sifterGridL2", s.sifterMesh.line2, "line2");
-      renderSingleSifterGrid("sifterGridFG", s.sifterMesh.fg, "fg");
+      ensureShiftStruct(s);
+      renderPhotoGrid("sifterGridL1", s.sifterMesh.line1, "mesh", "line1", null);
+      renderPhotoGrid("sifterGridL2", s.sifterMesh.line2, "mesh", "line2", null);
+      renderFgSection("fgContainerL1", "line1", s.line1);
+      renderFgSection("fgContainerL2", "line2", s.line2);
     }
 
-    function renderSingleSifterGrid(elId, list, lineKey) {
+    function renderFgSection(containerId, lineKey, woList) {
+      const el = document.getElementById(containerId);
+      el.innerHTML = woList.map((wo, idx) => {
+        const label = wo.orderNo || `WO #${idx + 1}`;
+        const gridId = `fgGrid_${lineKey}_${idx}`;
+        return `
+          <div class="fg-wo-block">
+            <div class="fg-wo-title">
+              <span>${label} ${wo.product ? '• ' + wo.product : ''}</span>
+              <span style="font-size:11px; color:var(--muted);">${(wo.fgPhotos || []).length} photo(s)</span>
+            </div>
+            <div class="scan-grid" style="margin-bottom:6px;">
+              <label class="scan-box">
+                <span>📷</span>Take Photo
+                <input type="file" accept="image/*" capture="environment" class="hidden" onchange="handleFgUpload(event, '${lineKey}', ${idx})" />
+              </label>
+              <label class="scan-box">
+                <span>🖼️</span>Upload Photos
+                <input type="file" accept="image/*" multiple class="hidden" onchange="handleFgUpload(event, '${lineKey}', ${idx})" />
+              </label>
+            </div>
+            <div id="${gridId}" class="mesh-grid"></div>
+          </div>
+        `;
+      }).join("");
+
+      woList.forEach((wo, idx) => {
+        renderPhotoGrid(`fgGrid_${lineKey}_${idx}`, wo.fgPhotos || [], "fg", lineKey, idx);
+      });
+    }
+
+    function renderPhotoGrid(elId, list, type, lineKey, woIdx) {
       const el = document.getElementById(elId);
+      if (!el) return;
       if (!list.length) {
-        el.innerHTML = `<div style="grid-column:1/-1; font-size:12px; color:var(--muted); text-align:center; padding:8px;">No photos uploaded yet</div>`;
+        el.innerHTML = `<div style="grid-column:1/-1; font-size:12px; color:var(--muted); text-align:center; padding:6px;">No photos yet</div>`;
         return;
       }
       el.innerHTML = list.map((item, idx) => {
         const previewSrc = item.thumb || (item.fileId ? `https://drive.google.com/thumbnail?id=${item.fileId}&sz=w400` : '');
         const fullSrc = item.thumb || (item.fileId ? `https://drive.google.com/thumbnail?id=${item.fileId}&sz=w1600` : '');
+        const isUploading = typeof item.uploadPct === "number" && item.uploadPct < 100;
+        const delCall = type === "mesh"
+          ? `deleteMeshPhoto('${lineKey}', ${idx})`
+          : `deleteFgPhoto('${lineKey}', ${woIdx}, ${idx})`;
         return `
-        <div class="mesh-thumb">
-          <img src="${previewSrc}" alt="Photo ${idx+1}" onclick="openZoomModal('${fullSrc}')" />
-          <button class="mesh-del" onclick="deleteSifterPhoto('${lineKey}', ${idx})">✕</button>
-          ${item.imageUrl ? `<a class="mesh-drive-badge" href="${item.imageUrl}" target="_blank">Drive ↗</a>` : ''}
-        </div>
-      `;
+          <div class="mesh-thumb">
+            <img src="${previewSrc}" alt="Photo ${idx+1}" onclick="openZoomModal('${fullSrc}')" />
+            <button class="mesh-del" onclick="${delCall}">✕</button>
+            ${item.imageUrl ? `<a class="mesh-drive-badge" href="${item.imageUrl}" target="_blank">Drive ↗</a>` : ''}
+            ${isUploading ? `
+              <div class="upload-overlay" id="ov_${item.id}">
+                <div class="upload-pct" id="pct_${item.id}">${item.uploadPct}%</div>
+                <div class="upload-bar-bg"><div class="upload-bar-fill" id="bar_${item.id}" style="width:${item.uploadPct}%"></div></div>
+              </div>
+            ` : ''}
+          </div>
+        `;
       }).join("");
     }
 
+    function updatePhotoProgressDom(itemId, pct) {
+      const pctEl = document.getElementById("pct_" + itemId);
+      const barEl = document.getElementById("bar_" + itemId);
+      const ovEl = document.getElementById("ov_" + itemId);
+      if (pctEl) pctEl.textContent = pct + "%";
+      if (barEl) barEl.style.width = pct + "%";
+      if (pct >= 100 && ovEl) ovEl.remove();
+    }
+
+    // Background multi-photo uploader for Sifter Mesh
     async function handleSifterUpload(event, lineKey) {
       const files = Array.from(event.target.files || []);
+      event.target.value = "";
       if (!files.length) return;
 
       const shift = getActiveShift();
-      ensureSifterObj(shift);
-      const folderLabel = lineKey === "line1" ? "Line 1 Sifter Mesh" : (lineKey === "line2" ? "Line 2 Sifter Mesh" : "FG Pictures");
+      ensureShiftStruct(shift);
+      const lineLabel = lineKey === "line1" ? "Line 1" : "Line 2";
 
-      showLoader(`Uploading ${files.length} photo(s)...`);
-      try {
-        for (let i = 0; i < files.length; i++) {
-          const fullDataUrl = await compressImage(files[i], 1600, 0.82);
-          const thumbDataUrl = await compressImage(files[i], 420, 0.72);
-          let imageUrl = "";
-          let fileId = "";
+      for (let i = 0; i < files.length; i++) {
+        const file = files[i];
+        const loaded = await loadImageOnce(file);
+        const thumb = resizeLoadedImg(loaded, 360, 0.70, false);
+        const full = resizeLoadedImg(loaded, 1500, 0.80, false);
 
-          if (scriptUrl) {
-            const base64Data = fullDataUrl.split(",")[1];
-            const res = await fetch(scriptUrl, {
-              method: "POST",
-              headers: { "Content-Type": "text/plain;charset=utf-8" },
-              body: JSON.stringify({
-                action: "upload_picture",
-                shiftName: shift.name,
-                categoryName: folderLabel,
-                mimeType: "image/jpeg",
-                imageBase64: base64Data
-              })
-            });
-            const json = await res.json();
+        const item = {
+          id: "mesh_" + Date.now() + "_" + i + "_" + Math.floor(Math.random()*99),
+          thumb,
+          imageUrl: "",
+          fileId: "",
+          uploadPct: scriptUrl ? 5 : 100
+        };
+        shift.sifterMesh[lineKey].push(item);
+        saveLocal();
+        if (currentView === "sifter") renderAllPicturesView();
+
+        if (scriptUrl) {
+          uploadJsonWithProgress(scriptUrl, {
+            action: "upload_mesh_picture",
+            shiftName: shift.name,
+            lineName: lineLabel,
+            mimeType: "image/jpeg",
+            imageBase64: full.split(",")[1]
+          }, (pct) => {
+            item.uploadPct = pct;
+            updatePhotoProgressDom(item.id, pct);
+          }).then(json => {
+            item.uploadPct = 100;
             if (json.status === "ok") {
-              imageUrl = json.imageUrl || "";
-              fileId = json.fileId || "";
+              item.imageUrl = json.imageUrl || "";
+              item.fileId = json.fileId || "";
             }
-          }
-
-          shift.sifterMesh[lineKey].push({
-            id: "pic_" + Date.now() + "_" + i,
-            thumb: thumbDataUrl,
-            imageUrl,
-            fileId
+            saveLocal();
+            syncToCloud();
+            if (currentView === "sifter") renderAllPicturesView();
+          }).catch(() => {
+            item.uploadPct = 100;
+            updatePhotoProgressDom(item.id, 100);
           });
         }
-        saveLocal();
-        syncToCloud();
-        renderSifterGrids();
-        showToast(scriptUrl ? "Photo(s) saved to Drive!" : "Saved locally (connect Drive in ⚙ Settings)");
-      } catch (err) {
-        showToast("Upload error: " + err.message);
-      } finally {
-        hideLoader();
-        event.target.value = "";
       }
+      if (scriptUrl) showToast(`Uploading ${files.length} photo(s) in background...`);
     }
 
-    async function deleteSifterPhoto(lineKey, idx) {
+    // Background multi-photo uploader for FG Pictures per Work Order
+    async function handleFgUpload(event, lineKey, woIdx) {
+      const files = Array.from(event.target.files || []);
+      event.target.value = "";
+      if (!files.length) return;
+
+      const shift = getActiveShift();
+      ensureShiftStruct(shift);
+      const wo = shift[lineKey][woIdx];
+      if (!wo) return;
+      const lineLabel = lineKey === "line1" ? "Line 1" : "Line 2";
+      const woLabel = wo.orderNo || `WO_${woIdx + 1}`;
+
+      for (let i = 0; i < files.length; i++) {
+        const file = files[i];
+        const loaded = await loadImageOnce(file);
+        const thumb = resizeLoadedImg(loaded, 360, 0.70, false);
+        const full = resizeLoadedImg(loaded, 1500, 0.80, false);
+
+        const item = {
+          id: "fg_" + Date.now() + "_" + i + "_" + Math.floor(Math.random()*99),
+          thumb,
+          imageUrl: "",
+          fileId: "",
+          uploadPct: scriptUrl ? 5 : 100
+        };
+        wo.fgPhotos.push(item);
+        saveLocal();
+        if (currentView === "sifter") renderAllPicturesView();
+
+        if (scriptUrl) {
+          uploadJsonWithProgress(scriptUrl, {
+            action: "upload_fg_picture",
+            shiftName: shift.name,
+            lineName: lineLabel,
+            woName: woLabel,
+            mimeType: "image/jpeg",
+            imageBase64: full.split(",")[1]
+          }, (pct) => {
+            item.uploadPct = pct;
+            updatePhotoProgressDom(item.id, pct);
+          }).then(json => {
+            item.uploadPct = 100;
+            if (json.status === "ok") {
+              item.imageUrl = json.imageUrl || "";
+              item.fileId = json.fileId || "";
+            }
+            saveLocal();
+            syncToCloud();
+            if (currentView === "sifter") renderAllPicturesView();
+          }).catch(() => {
+            item.uploadPct = 100;
+            updatePhotoProgressDom(item.id, 100);
+          });
+        }
+      }
+      if (scriptUrl) showToast(`Uploading ${files.length} FG photo(s) in background...`);
+    }
+
+    function deleteMeshPhoto(lineKey, idx) {
       if (!confirm("Delete this photo from the website AND Google Drive?")) return;
       const shift = getActiveShift();
       const item = shift.sifterMesh[lineKey][idx];
       shift.sifterMesh[lineKey].splice(idx, 1);
       saveLocal();
-      renderSifterGrids();
+      renderAllPicturesView();
       syncToCloud();
+      if (scriptUrl && item && item.fileId) {
+        fetch(scriptUrl, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({ action: "delete_drive_file", fileId: item.fileId })
+        }).catch(() => {});
+      }
+      showToast("Deleted from app & Drive");
+    }
 
+    function deleteFgPhoto(lineKey, woIdx, idx) {
+      if (!confirm("Delete this FG photo from the website AND Google Drive?")) return;
+      const shift = getActiveShift();
+      const wo = shift[lineKey][woIdx];
+      const item = wo.fgPhotos[idx];
+      wo.fgPhotos.splice(idx, 1);
+      saveLocal();
+      renderAllPicturesView();
+      syncToCloud();
       if (scriptUrl && item && item.fileId) {
         fetch(scriptUrl, {
           method: "POST",
@@ -1682,11 +2138,12 @@
     async function syncDeletedFilesFromDrive() {
       const shift = getActiveShift();
       if (!shift || !scriptUrl) return;
-      ensureSifterObj(shift);
+      ensureShiftStruct(shift);
       const allIds = [
         ...shift.sifterMesh.line1,
         ...shift.sifterMesh.line2,
-        ...shift.sifterMesh.fg
+        ...shift.line1.flatMap(w => w.fgPhotos || []),
+        ...shift.line2.flatMap(w => w.fgPhotos || [])
       ].map(m => m.fileId).filter(Boolean);
       if (!allIds.length) return;
 
@@ -1699,12 +2156,13 @@
         const json = await res.json();
         if (json.status === "ok" && Array.isArray(json.deletedIds) && json.deletedIds.length) {
           const delSet = new Set(json.deletedIds);
-          ["line1", "line2", "fg"].forEach(k => {
-            shift.sifterMesh[k] = shift.sifterMesh[k].filter(m => !m.fileId || !delSet.has(m.fileId));
-          });
+          shift.sifterMesh.line1 = shift.sifterMesh.line1.filter(m => !m.fileId || !delSet.has(m.fileId));
+          shift.sifterMesh.line2 = shift.sifterMesh.line2.filter(m => !m.fileId || !delSet.has(m.fileId));
+          shift.line1.forEach(w => { w.fgPhotos = (w.fgPhotos || []).filter(m => !m.fileId || !delSet.has(m.fileId)); });
+          shift.line2.forEach(w => { w.fgPhotos = (w.fgPhotos || []).filter(m => !m.fileId || !delSet.has(m.fileId)); });
           saveLocal();
           syncToCloud();
-          if (currentView === "sifter") renderSifterGrids();
+          if (currentView === "sifter") renderAllPicturesView();
           showToast(`Synced: removed ${json.deletedIds.length} deleted Drive photo(s)`);
         }
       } catch (err) {}
@@ -1719,7 +2177,6 @@
       applyZoom();
       document.getElementById("zoomModal").classList.remove("hidden");
     }
-
     function closeZoomModal() { document.getElementById("zoomModal").classList.add("hidden"); }
     function changeZoom(delta) { currentZoom = Math.min(4, Math.max(1, currentZoom + delta)); applyZoom(); }
     function resetZoom() { currentZoom = 1; applyZoom(); }
@@ -1732,14 +2189,13 @@
     // ==================== CLOUD SYNC & SETTINGS ====================
     function openSettings() {
       document.getElementById("scriptUrlInput").value = scriptUrl;
-            document.getElementById("settingsModal").classList.remove("hidden");
+      document.getElementById("settingsModal").classList.remove("hidden");
     }
-
     function saveSettings() {
       scriptUrl = document.getElementById("scriptUrlInput").value.trim();
-            localStorage.setItem(URL_KEY, scriptUrl);
-            document.getElementById("settingsModal").classList.add("hidden");
-      showToast("Settings saved!");
+      localStorage.setItem(URL_KEY, scriptUrl);
+      document.getElementById("settingsModal").classList.add("hidden");
+      showToast("URL saved!");
       if (scriptUrl) syncFromCloud();
     }
 
@@ -1747,13 +2203,18 @@
       if (!scriptUrl) return;
       const cleanShifts = shifts.slice(0, MAX_SHIFTS_DISPLAY).map(s => ({
         ...s,
-        line1: (s.line1 || []).map(w => ({ ...w, localPreview: "" })),
-        line2: (s.line2 || []).map(w => ({ ...w, localPreview: "" })),
+        line1: (s.line1 || []).map(w => ({
+          ...w, localPreview: "",
+          fgPhotos: (w.fgPhotos || []).map(p => ({ id: p.id, imageUrl: p.imageUrl, fileId: p.fileId || "", thumb: "" }))
+        })),
+        line2: (s.line2 || []).map(w => ({
+          ...w, localPreview: "",
+          fgPhotos: (w.fgPhotos || []).map(p => ({ id: p.id, imageUrl: p.imageUrl, fileId: p.fileId || "", thumb: "" }))
+        })),
         sifterMesh: s.sifterMesh ? {
           line1: (s.sifterMesh.line1 || []).map(m => ({ id: m.id, imageUrl: m.imageUrl, fileId: m.fileId || "", thumb: "" })),
-          line2: (s.sifterMesh.line2 || []).map(m => ({ id: m.id, imageUrl: m.imageUrl, fileId: m.fileId || "", thumb: "" })),
-          fg: (s.sifterMesh.fg || []).map(m => ({ id: m.id, imageUrl: m.imageUrl, fileId: m.fileId || "", thumb: "" }))
-        } : { line1: [], line2: [], fg: [] }
+          line2: (s.sifterMesh.line2 || []).map(m => ({ id: m.id, imageUrl: m.imageUrl, fileId: m.fileId || "", thumb: "" }))
+        } : { line1: [], line2: [] }
       }));
 
       fetch(scriptUrl, {
@@ -1782,9 +2243,8 @@
       }
     }
 
-    function copyText(preId, btnId) {
-      const text = document.getElementById(preId).textContent;
-      navigator.clipboard.writeText(text).then(() => {
+    function copyRawText(rawText, btnId) {
+      navigator.clipboard.writeText(rawText || "").then(() => {
         const btn = document.getElementById(btnId);
         const orig = btn.innerHTML;
         btn.innerHTML = "✓ Copied";
@@ -1801,7 +2261,7 @@
       t.textContent = msg;
       t.classList.remove("hidden");
       clearTimeout(window._toastTimer);
-      window._toastTimer = setTimeout(() => t.classList.add("hidden"), 3200);
+      window._toastTimer = setTimeout(() => t.classList.add("hidden"), 3000);
     }
   </script>
 </body>
