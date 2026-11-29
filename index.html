@@ -1078,9 +1078,10 @@
     let currentMdRawMsg = "";
     let activeMdPdfLine = "Line 1";
 
-    // ==================== INDEXEDDB IMAGE CACHE (NEVER LOSE PHOTOS ON REFRESH) ====================
+    // ==================== INDEXEDDB + MEMORY IMAGE CACHE (NEVER DISAPPEARS) ====================
     const IMG_DB_NAME = "wo_app_img_cache_v1";
     const IMG_STORE = "images";
+    const imgCacheMem = {};
     let imgDbPromise = null;
 
     function openImgDb() {
@@ -1100,6 +1101,7 @@
 
     async function cacheImg(key, dataUrl) {
       if (!key || !dataUrl) return;
+      imgCacheMem[key] = dataUrl;
       try {
         const db = await openImgDb();
         const tx = db.transaction(IMG_STORE, "readwrite");
@@ -1107,43 +1109,42 @@
       } catch (e) {}
     }
 
-    async function getCachedImg(key) {
-      if (!key) return "";
+    async function loadAllCachedImgsToMem() {
       try {
         const db = await openImgDb();
-        return await new Promise(res => {
+        await new Promise(resolve => {
           const tx = db.transaction(IMG_STORE, "readonly");
-          const req = tx.objectStore(IMG_STORE).get(key);
-          req.onsuccess = () => res(req.result || "");
-          req.onerror = () => res("");
+          const store = tx.objectStore(IMG_STORE);
+          const req = store.openCursor();
+          req.onsuccess = (e) => {
+            const cursor = e.target.result;
+            if (cursor) {
+              imgCacheMem[cursor.key] = cursor.value;
+              cursor.continue();
+            } else {
+              resolve();
+            }
+          };
+          req.onerror = () => resolve();
         });
-      } catch (e) { return ""; }
+      } catch (e) {}
     }
 
     async function hydrateShiftImages(shift) {
       if (!shift) return;
       ensureShiftStruct(shift);
       for (const w of [...shift.line1, ...shift.line2]) {
-        if (!w.localPreview) {
-          const c = await getCachedImg("wo_" + w.id);
-          if (c) w.localPreview = c;
-        }
+        if (imgCacheMem["wo_" + w.id]) w.localPreview = imgCacheMem["wo_" + w.id];
         for (const p of (w.fgPhotos || [])) {
-          if (!p.thumb) {
-            const c = await getCachedImg(p.id);
-            if (c) p.thumb = c;
-          }
+          if (imgCacheMem[p.id]) p.thumb = imgCacheMem[p.id];
         }
       }
       for (const m of [...shift.sifterMesh.line1, ...shift.sifterMesh.line2]) {
-        if (!m.thumb) {
-          const c = await getCachedImg(m.id);
-          if (c) m.thumb = c;
-        }
+        if (imgCacheMem[m.id]) m.thumb = imgCacheMem[m.id];
       }
     }
 
-    // ==================== BACKGROUND UPLOAD QUEUE (MAX 2 AT ONCE = NO LAG) ====================
+    // ==================== BACKGROUND UPLOAD QUEUE (MAX 2 AT ONCE = FAST & NO LAG) ====================
     const uploadQueue = [];
     let activeUploads = 0;
     const MAX_CONCURRENT_UPLOADS = 2;
@@ -1164,29 +1165,58 @@
       }
     }
 
+    // ==================== PHONE / BROWSER BACK BUTTON SUPPORT ====================
+    window.addEventListener("popstate", () => {
+      if (!document.getElementById("zoomModal").classList.contains("hidden")) {
+        document.getElementById("zoomModal").classList.add("hidden");
+        return;
+      }
+      if (!document.getElementById("mdPdfModal").classList.contains("hidden")) {
+        document.getElementById("mdPdfModal").classList.add("hidden");
+        return;
+      }
+      if (!document.getElementById("newShiftModal").classList.contains("hidden")) {
+        document.getElementById("newShiftModal").classList.add("hidden");
+        return;
+      }
+      if (!document.getElementById("settingsModal").classList.contains("hidden")) {
+        document.getElementById("settingsModal").classList.add("hidden");
+        return;
+      }
+      if (currentView === "line" || currentView === "md" || currentView === "sifter") {
+        showView("shift", true);
+      } else if (currentView === "shift") {
+        showView("home", true);
+      }
+    });
+
     window.addEventListener("DOMContentLoaded", async () => {
+      history.replaceState({ view: "home" }, "");
+      await loadAllCachedImgsToMem();
       for (const s of shifts) await hydrateShiftImages(s);
       renderShiftsList();
       if (scriptUrl) syncFromCloud(true);
     });
 
+    // Store ONLY lightweight metadata in localStorage (images live in IndexedDB + imgCacheMem)
     function saveLocal() {
       if (shifts.length > MAX_SHIFTS_DISPLAY) shifts = shifts.slice(0, MAX_SHIFTS_DISPLAY);
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(shifts));
-      } catch (e) {
-        // If localStorage is full due to many thumbnails, strip oldest shift thumbs
-        const trimmed = shifts.map((s, idx) => idx > 3 ? {
-          ...s,
-          line1: (s.line1 || []).map(w => ({ ...w, localPreview: "", fgPhotos: (w.fgPhotos || []).map(p => ({ ...p, thumb: "" })) })),
-          line2: (s.line2 || []).map(w => ({ ...w, localPreview: "", fgPhotos: (w.fgPhotos || []).map(p => ({ ...p, thumb: "" })) })),
-          sifterMesh: s.sifterMesh ? {
-            line1: (s.sifterMesh.line1 || []).map(m => ({ ...m, thumb: "" })),
-            line2: (s.sifterMesh.line2 || []).map(m => ({ ...m, thumb: "" }))
-          } : { line1: [], line2: [] }
-        } : s);
-        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(trimmed)); } catch (_) {}
-      }
+      const lightShifts = shifts.map(s => ({
+        ...s,
+        line1: (s.line1 || []).map(w => ({
+          ...w, localPreview: "",
+          fgPhotos: (w.fgPhotos || []).map(p => ({ id: p.id, imageUrl: p.imageUrl || "", fileId: p.fileId || "", thumb: "" }))
+        })),
+        line2: (s.line2 || []).map(w => ({
+          ...w, localPreview: "",
+          fgPhotos: (w.fgPhotos || []).map(p => ({ id: p.id, imageUrl: p.imageUrl || "", fileId: p.fileId || "", thumb: "" }))
+        })),
+        sifterMesh: s.sifterMesh ? {
+          line1: (s.sifterMesh.line1 || []).map(m => ({ id: m.id, imageUrl: m.imageUrl || "", fileId: m.fileId || "", thumb: "" })),
+          line2: (s.sifterMesh.line2 || []).map(m => ({ id: m.id, imageUrl: m.imageUrl || "", fileId: m.fileId || "", thumb: "" }))
+        } : { line1: [], line2: [] }
+      }));
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(lightShifts)); } catch (_) {}
     }
 
     function getActiveShift() { return shifts.find(s => s.id === activeShiftId); }
@@ -1222,7 +1252,10 @@
       return escaped.replace(/\*([^*\n]+)\*/g, "<b>$1</b>");
     }
 
-    function showView(view) {
+    function showView(view, fromPopState = false) {
+      if (!fromPopState && view !== currentView && view !== "home") {
+        history.pushState({ view }, "");
+      }
       currentView = view;
       ["home", "shift", "line", "md", "sifter"].forEach(v => {
         document.getElementById("view-" + v).classList.toggle("hidden", v !== view);
@@ -1253,8 +1286,7 @@
     }
 
     function goBack() {
-      if (currentView === "line" || currentView === "md" || currentView === "sifter") showView("shift");
-      else if (currentView === "shift") showView("home");
+      if (currentView !== "home") history.back();
     }
 
     // ==================== HOME: SHIFTS ====================
@@ -1447,7 +1479,7 @@
       const img = document.getElementById("woImgPreview");
       const link = document.getElementById("woDriveLink");
       const statusEl = document.getElementById("woDriveStatus");
-      const previewSrc = wo.localPreview || (wo.fileId ? `https://drive.google.com/thumbnail?id=${wo.fileId}&sz=w1000` : "");
+      const previewSrc = imgCacheMem["wo_" + wo.id] || wo.localPreview || (wo.fileId ? `https://drive.google.com/thumbnail?id=${wo.fileId}&sz=w1000` : "");
       if (previewSrc) {
         img.src = previewSrc;
         wrap.classList.remove("hidden");
@@ -1664,12 +1696,23 @@
 
       const rawKgStr = (mQtyLabel && mQtyLabel[1]) || (mBeforeKg && mBeforeKg[1]) || (mCommaKg && mCommaKg[1]) || "";
       if (rawKgStr) {
-        // Normalize OCR punctuation (e.g. "150.000" or "150 000" or "150,000" -> 150000)
         const digitsOnly = rawKgStr.replace(/[,.\s]/g, "");
         const parsedKg = parseFloat(digitsOnly);
         if (!isNaN(parsedKg) && parsedKg > 0) {
           kgVal = parsedKg;
           out.totalQtyMT = Number((kgVal / 1000).toFixed(2)).toString();
+        }
+      }
+
+      // Fallback: Extract Nbr Bags (each bag = 25 KG = 0.025 MT, e.g. 6,000 bags * 0.025 = 150 MT)
+      if (!out.totalQtyMT) {
+        const mBags = text.match(/(?:Nbr|No\.?|Number)\s*Bags[\s:;.|_-]{0,20}([\d,.\s]{3,7})/i)
+                   || text.match(/Bags[\s:;.|_-]{0,15}(\d{1,2}[,.]\d{3}|\d{3,5})/i);
+        if (mBags && mBags[1]) {
+          const bagsNum = parseFloat(mBags[1].replace(/[,.\s]/g, ""));
+          if (!isNaN(bagsNum) && bagsNum > 0) {
+            out.totalQtyMT = Number((bagsNum * 0.025).toFixed(2)).toString();
+          }
         }
       }
 
@@ -1704,26 +1747,31 @@
       return parseWorkOrderText(text || "");
     }
 
-    // Background XHR upload with real progress %
-    function uploadJsonWithProgress(url, payloadObj, onProgress) {
-      return new Promise((resolve, reject) => {
-        const xhr = new XMLHttpRequest();
-        xhr.open("POST", url, true);
-        xhr.setRequestHeader("Content-Type", "text/plain;charset=utf-8");
-        xhr.upload.onprogress = (e) => {
-          if (e.lengthComputable) {
-            const pct = Math.min(92, Math.round((e.loaded / e.total) * 90));
-            if (onProgress) onProgress(pct);
-          }
-        };
-        xhr.onload = () => {
-          if (onProgress) onProgress(100);
-          try { resolve(JSON.parse(xhr.responseText)); }
-          catch (err) { reject(new Error("Invalid response")); }
-        };
-        xhr.onerror = () => reject(new Error("Network error"));
-        xhr.send(JSON.stringify(payloadObj));
-      });
+    // Reliable fetch-based upload (handles Google Apps Script 302 redirects cleanly) + live progress %
+    async function uploadJsonWithProgress(url, payloadObj, onProgress) {
+      let pct = 10;
+      if (onProgress) onProgress(pct);
+      const timer = setInterval(() => {
+        if (pct < 88) {
+          pct += Math.max(2, Math.round((90 - pct) * 0.18));
+          if (onProgress) onProgress(Math.min(88, pct));
+        }
+      }, 350);
+
+      try {
+        const res = await fetch(url, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify(payloadObj)
+        });
+        const text = await res.text();
+        clearInterval(timer);
+        if (onProgress) onProgress(100);
+        return JSON.parse(text);
+      } catch (err) {
+        clearInterval(timer);
+        throw err;
+      }
     }
 
     async function handleImageUpload(event) {
@@ -1738,7 +1786,7 @@
       try {
         const loadedImg = await loadImageOnce(file);
         const ocrDataUrl = resizeLoadedImg(loadedImg, 1400, 0.85, true);
-        const archiveDataUrl = resizeLoadedImg(loadedImg, 1200, 0.75, false);
+        const archiveDataUrl = resizeLoadedImg(loadedImg, 1000, 0.72, false);
 
         wo.localPreview = archiveDataUrl;
         await cacheImg("wo_" + wo.id, archiveDataUrl);
@@ -2055,11 +2103,12 @@
       document.getElementById("mdPdfModalTitle").textContent = `${lineName} — Full MD Log`;
       document.getElementById("mdPdfModalSub").textContent = `METAL DETECTOR VERIFICATION LOG — ${lineName.toUpperCase()} (${shift.name})`;
       document.getElementById("mdPdfModalContent").innerHTML = buildMdTableHtml(lineName, true);
+      history.pushState({ modal: "mdPdf" }, "");
       document.getElementById("mdPdfModal").classList.remove("hidden");
     }
 
     function closeMdPdfPreview() {
-      document.getElementById("mdPdfModal").classList.add("hidden");
+      if (!document.getElementById("mdPdfModal").classList.contains("hidden")) history.back();
     }
 
     function buildPrintableMdDocument(lineName) {
@@ -2177,8 +2226,8 @@
         return;
       }
       el.innerHTML = list.map((item, idx) => {
-        const previewSrc = item.thumb || (item.fileId ? `https://drive.google.com/thumbnail?id=${item.fileId}&sz=w400` : '');
-        const fullSrc = item.thumb || (item.fileId ? `https://drive.google.com/thumbnail?id=${item.fileId}&sz=w1600` : '');
+        const previewSrc = imgCacheMem[item.id] || item.thumb || (item.fileId ? `https://drive.google.com/thumbnail?id=${item.fileId}&sz=w400` : '');
+        const fullSrc = imgCacheMem[item.id] || item.thumb || (item.fileId ? `https://drive.google.com/thumbnail?id=${item.fileId}&sz=w1600` : '');
         const isUploading = typeof item.uploadPct === "number" && item.uploadPct < 100;
         const delCall = type === "mesh"
           ? `deleteMeshPhoto('${lineKey}', ${idx})`
@@ -2222,7 +2271,7 @@
         const file = files[i];
         const loaded = await loadImageOnce(file);
         const thumb = resizeLoadedImg(loaded, 360, 0.70, false);
-        const full = resizeLoadedImg(loaded, 1200, 0.75, false);
+        const full = resizeLoadedImg(loaded, 1000, 0.72, false);
 
         const item = {
           id: "mesh_" + Date.now() + "_" + i + "_" + Math.floor(Math.random()*99),
@@ -2281,7 +2330,7 @@
         const file = files[i];
         const loaded = await loadImageOnce(file);
         const thumb = resizeLoadedImg(loaded, 360, 0.70, false);
-        const full = resizeLoadedImg(loaded, 1200, 0.75, false);
+        const full = resizeLoadedImg(loaded, 1000, 0.72, false);
 
         const item = {
           id: "fg_" + Date.now() + "_" + i + "_" + Math.floor(Math.random()*99),
@@ -2401,9 +2450,10 @@
       img.src = src;
       currentZoom = 1;
       applyZoom();
+      history.pushState({ modal: "zoom" }, "");
       document.getElementById("zoomModal").classList.remove("hidden");
     }
-    function closeZoomModal() { document.getElementById("zoomModal").classList.add("hidden"); }
+    function closeZoomModal() { if (!document.getElementById("zoomModal").classList.contains("hidden")) history.back(); }
     function changeZoom(delta) { currentZoom = Math.min(4, Math.max(1, currentZoom + delta)); applyZoom(); }
     function resetZoom() { currentZoom = 1; applyZoom(); }
     function applyZoom() {
