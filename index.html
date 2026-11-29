@@ -561,10 +561,10 @@
 
         <div class="tile tile-sifter" onclick="openSifter()">
           <div>
-            <h2>Sifter Mesh</h2>
-            <p id="hubSifterSummary">Upload Line 1 & Line 2 mesh photos</p>
+            <h2>Pictures</h2>
+            <p id="hubSifterSummary">Sifter Mesh & FG Pictures</p>
           </div>
-          <div class="tile-icon">🕸️</div>
+          <div class="tile-icon">📸</div>
         </div>
       </div>
     </section>
@@ -749,10 +749,10 @@
       </div>
     </section>
 
-    <!-- VIEW 5: SIFTER MESH PICTURES -->
+    <!-- VIEW 5: PICTURES (SIFTER MESH & FG) -->
     <section id="view-sifter" class="hidden">
       <div class="card">
-        <div style="font-weight:700; color:#2563eb; font-size:15px; margin-bottom:10px;">📦 Line 1 — Sifter Mesh Photos</div>
+        <div style="font-weight:700; color:#2563eb; font-size:15px; margin-bottom:10px;">📦 Line 1 — Sifter Mesh</div>
         <div class="scan-grid">
           <label class="scan-box">
             <span>📷</span>Take Photo
@@ -767,7 +767,7 @@
       </div>
 
       <div class="card">
-        <div style="font-weight:700; color:#9333ea; font-size:15px; margin-bottom:10px;">🏭 Line 2 — Sifter Mesh Photos</div>
+        <div style="font-weight:700; color:#9333ea; font-size:15px; margin-bottom:10px;">🏭 Line 2 — Sifter Mesh</div>
         <div class="scan-grid">
           <label class="scan-box">
             <span>📷</span>Take Photo
@@ -779,6 +779,21 @@
           </label>
         </div>
         <div id="sifterGridL2" class="mesh-grid"></div>
+      </div>
+
+      <div class="card">
+        <div style="font-weight:700; color:#059669; font-size:15px; margin-bottom:10px;">✅ FG Pictures</div>
+        <div class="scan-grid">
+          <label class="scan-box">
+            <span>📷</span>Take Photo
+            <input type="file" accept="image/*" capture="environment" class="hidden" onchange="handleSifterUpload(event, 'fg')" />
+          </label>
+          <label class="scan-box">
+            <span>🖼️</span>Upload Photos
+            <input type="file" accept="image/*" multiple class="hidden" onchange="handleSifterUpload(event, 'fg')" />
+          </label>
+        </div>
+        <div id="sifterGridFG" class="mesh-grid"></div>
       </div>
     </section>
 
@@ -894,9 +909,10 @@
     }
 
     function ensureSifterObj(shift) {
-      if (!shift.sifterMesh) shift.sifterMesh = { line1: [], line2: [] };
+      if (!shift.sifterMesh) shift.sifterMesh = { line1: [], line2: [], fg: [] };
       if (!shift.sifterMesh.line1) shift.sifterMesh.line1 = [];
       if (!shift.sifterMesh.line2) shift.sifterMesh.line2 = [];
+      if (!shift.sifterMesh.fg) shift.sifterMesh.fg = [];
     }
 
     function showView(view) {
@@ -913,7 +929,7 @@
         renderShiftsList();
       } else if (view === "shift") {
         document.getElementById("headerTitle").textContent = shift.name;
-        document.getElementById("headerSub").textContent = "Select Line, MD, or Sifter Mesh";
+        document.getElementById("headerSub").textContent = "Select Line, MD, or Pictures";
         updateShiftHubSummaries();
       } else if (view === "line") {
         document.getElementById("headerTitle").textContent = activeLineKey === "line1" ? "Line 1" : "Line 2";
@@ -922,7 +938,7 @@
         document.getElementById("headerTitle").textContent = "Metal Detector";
         document.getElementById("headerSub").textContent = shift.name;
       } else if (view === "sifter") {
-        document.getElementById("headerTitle").textContent = "Sifter Mesh";
+        document.getElementById("headerTitle").textContent = "Pictures";
         document.getElementById("headerSub").textContent = shift.name;
       }
       window.scrollTo(0, 0);
@@ -960,7 +976,7 @@
         id: "shift_" + Date.now(), name, type: newShiftType,
         createdAt: new Date().toISOString(),
         line1: [makeEmptyWo()], line2: [makeEmptyWo()],
-        mdLogs: [], sifterMesh: { line1: [], line2: [] }
+        mdLogs: [], sifterMesh: { line1: [], line2: [], fg: [] }
       };
 
       shifts.unshift(newShift);
@@ -986,7 +1002,8 @@
         const l2Count = (s.line2 || []).filter(w => w.orderNo).length;
         const mdCount = (s.mdLogs || []).length;
         const meshCount = ((s.sifterMesh && s.sifterMesh.line1) ? s.sifterMesh.line1.length : 0) +
-                          ((s.sifterMesh && s.sifterMesh.line2) ? s.sifterMesh.line2.length : 0);
+                          ((s.sifterMesh && s.sifterMesh.line2) ? s.sifterMesh.line2.length : 0) +
+                          ((s.sifterMesh && s.sifterMesh.fg) ? s.sifterMesh.fg.length : 0);
         const isDay = s.type === "Day shift";
         return `
           <div class="card shift-card" onclick="openShift('${s.id}')">
@@ -995,7 +1012,7 @@
               <span class="shift-badge ${isDay ? 'badge-day' : 'badge-night'}">
                 ${isDay ? '☀️ Day Shift' : '🌙 Night Shift'}
               </span>
-              <div class="shift-meta">L1: ${l1Count} • L2: ${l2Count} • MD: ${mdCount} • Mesh: ${meshCount}</div>
+              <div class="shift-meta">L1: ${l1Count} • L2: ${l2Count} • MD: ${mdCount} • Pics: ${meshCount}</div>
             </div>
             <button class="delete-btn" onclick="deleteShift(event, '${s.id}')" title="Delete Shift">🗑</button>
           </div>
@@ -1024,7 +1041,7 @@
       document.getElementById("hubL2Summary").textContent = l2Last && l2Last.orderNo
         ? `Active: ${l2Last.orderNo} (${s.line2.length} WO)` : "Tap to scan or enter Work Order";
       document.getElementById("hubMdSummary").textContent = `${(s.mdLogs || []).length} tests logged this shift`;
-      document.getElementById("hubSifterSummary").textContent = `L1: ${s.sifterMesh.line1.length} photo(s) • L2: ${s.sifterMesh.line2.length} photo(s)`;
+      document.getElementById("hubSifterSummary").textContent = `L1: ${s.sifterMesh.line1.length} • L2: ${s.sifterMesh.line2.length} • FG: ${s.sifterMesh.fg.length}`;
     }
 
     // ==================== LINE 1 & LINE 2 ====================
@@ -1553,11 +1570,12 @@
       `).join("");
     }
 
-    // ==================== SIFTER MESH ====================
+    // ==================== PICTURES (SIFTER MESH & FG) ====================
     function openSifter() {
       ensureSifterObj(getActiveShift());
       showView("sifter");
       renderSifterGrids();
+      if (scriptUrl) syncDeletedFilesFromDrive();
     }
 
     function renderSifterGrids() {
@@ -1565,6 +1583,7 @@
       ensureSifterObj(s);
       renderSingleSifterGrid("sifterGridL1", s.sifterMesh.line1, "line1");
       renderSingleSifterGrid("sifterGridL2", s.sifterMesh.line2, "line2");
+      renderSingleSifterGrid("sifterGridFG", s.sifterMesh.fg, "fg");
     }
 
     function renderSingleSifterGrid(elId, list, lineKey) {
@@ -1573,13 +1592,17 @@
         el.innerHTML = `<div style="grid-column:1/-1; font-size:12px; color:var(--muted); text-align:center; padding:8px;">No photos uploaded yet</div>`;
         return;
       }
-      el.innerHTML = list.map((item, idx) => `
+      el.innerHTML = list.map((item, idx) => {
+        const previewSrc = item.thumb || (item.fileId ? `https://drive.google.com/thumbnail?id=${item.fileId}&sz=w400` : '');
+        const fullSrc = item.thumb || (item.fileId ? `https://drive.google.com/thumbnail?id=${item.fileId}&sz=w1600` : '');
+        return `
         <div class="mesh-thumb">
-          <img src="${item.thumb || ''}" alt="Mesh ${idx+1}" onclick="openZoomModal('${item.thumb || ''}')" />
+          <img src="${previewSrc}" alt="Photo ${idx+1}" onclick="openZoomModal('${fullSrc}')" />
           <button class="mesh-del" onclick="deleteSifterPhoto('${lineKey}', ${idx})">✕</button>
           ${item.imageUrl ? `<a class="mesh-drive-badge" href="${item.imageUrl}" target="_blank">Drive ↗</a>` : ''}
         </div>
-      `).join("");
+      `;
+      }).join("");
     }
 
     async function handleSifterUpload(event, lineKey) {
@@ -1588,14 +1611,15 @@
 
       const shift = getActiveShift();
       ensureSifterObj(shift);
-      const lineLabel = lineKey === "line1" ? "Line 1" : "Line 2";
+      const folderLabel = lineKey === "line1" ? "Line 1 Sifter Mesh" : (lineKey === "line2" ? "Line 2 Sifter Mesh" : "FG Pictures");
 
-      showLoader(`Uploading ${files.length} mesh photo(s)...`);
+      showLoader(`Uploading ${files.length} photo(s)...`);
       try {
         for (let i = 0; i < files.length; i++) {
           const fullDataUrl = await compressImage(files[i], 1600, 0.82);
           const thumbDataUrl = await compressImage(files[i], 420, 0.72);
           let imageUrl = "";
+          let fileId = "";
 
           if (scriptUrl) {
             const base64Data = fullDataUrl.split(",")[1];
@@ -1603,27 +1627,31 @@
               method: "POST",
               headers: { "Content-Type": "text/plain;charset=utf-8" },
               body: JSON.stringify({
-                action: "upload_sifter_mesh",
+                action: "upload_picture",
                 shiftName: shift.name,
-                lineName: lineLabel,
+                categoryName: folderLabel,
                 mimeType: "image/jpeg",
                 imageBase64: base64Data
               })
             });
             const json = await res.json();
-            if (json.status === "ok") imageUrl = json.imageUrl || "";
+            if (json.status === "ok") {
+              imageUrl = json.imageUrl || "";
+              fileId = json.fileId || "";
+            }
           }
 
           shift.sifterMesh[lineKey].push({
-            id: "mesh_" + Date.now() + "_" + i,
+            id: "pic_" + Date.now() + "_" + i,
             thumb: thumbDataUrl,
-            imageUrl
+            imageUrl,
+            fileId
           });
         }
         saveLocal();
         syncToCloud();
         renderSifterGrids();
-        showToast(scriptUrl ? "Mesh photo(s) saved to Drive!" : "Saved locally (connect Drive in ⚙ Settings)");
+        showToast(scriptUrl ? "Photo(s) saved to Drive!" : "Saved locally (connect Drive in ⚙ Settings)");
       } catch (err) {
         showToast("Upload error: " + err.message);
       } finally {
@@ -1632,12 +1660,54 @@
       }
     }
 
-    function deleteSifterPhoto(lineKey, idx) {
-      if (!confirm("Remove this photo from the list?")) return;
-      getActiveShift().sifterMesh[lineKey].splice(idx, 1);
+    async function deleteSifterPhoto(lineKey, idx) {
+      if (!confirm("Delete this photo from the website AND Google Drive?")) return;
+      const shift = getActiveShift();
+      const item = shift.sifterMesh[lineKey][idx];
+      shift.sifterMesh[lineKey].splice(idx, 1);
       saveLocal();
-      syncToCloud();
       renderSifterGrids();
+      syncToCloud();
+
+      if (scriptUrl && item && item.fileId) {
+        fetch(scriptUrl, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({ action: "delete_drive_file", fileId: item.fileId })
+        }).catch(() => {});
+      }
+      showToast("Deleted from app & Drive");
+    }
+
+    async function syncDeletedFilesFromDrive() {
+      const shift = getActiveShift();
+      if (!shift || !scriptUrl) return;
+      ensureSifterObj(shift);
+      const allIds = [
+        ...shift.sifterMesh.line1,
+        ...shift.sifterMesh.line2,
+        ...shift.sifterMesh.fg
+      ].map(m => m.fileId).filter(Boolean);
+      if (!allIds.length) return;
+
+      try {
+        const res = await fetch(scriptUrl, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({ action: "check_drive_files", fileIds: allIds })
+        });
+        const json = await res.json();
+        if (json.status === "ok" && Array.isArray(json.deletedIds) && json.deletedIds.length) {
+          const delSet = new Set(json.deletedIds);
+          ["line1", "line2", "fg"].forEach(k => {
+            shift.sifterMesh[k] = shift.sifterMesh[k].filter(m => !m.fileId || !delSet.has(m.fileId));
+          });
+          saveLocal();
+          syncToCloud();
+          if (currentView === "sifter") renderSifterGrids();
+          showToast(`Synced: removed ${json.deletedIds.length} deleted Drive photo(s)`);
+        }
+      } catch (err) {}
     }
 
     // ==================== ZOOMABLE IMAGE MODAL ====================
@@ -1680,9 +1750,10 @@
         line1: (s.line1 || []).map(w => ({ ...w, localPreview: "" })),
         line2: (s.line2 || []).map(w => ({ ...w, localPreview: "" })),
         sifterMesh: s.sifterMesh ? {
-          line1: (s.sifterMesh.line1 || []).map(m => ({ id: m.id, imageUrl: m.imageUrl, thumb: "" })),
-          line2: (s.sifterMesh.line2 || []).map(m => ({ id: m.id, imageUrl: m.imageUrl, thumb: "" }))
-        } : { line1: [], line2: [] }
+          line1: (s.sifterMesh.line1 || []).map(m => ({ id: m.id, imageUrl: m.imageUrl, fileId: m.fileId || "", thumb: "" })),
+          line2: (s.sifterMesh.line2 || []).map(m => ({ id: m.id, imageUrl: m.imageUrl, fileId: m.fileId || "", thumb: "" })),
+          fg: (s.sifterMesh.fg || []).map(m => ({ id: m.id, imageUrl: m.imageUrl, fileId: m.fileId || "", thumb: "" }))
+        } : { line1: [], line2: [], fg: [] }
       }));
 
       fetch(scriptUrl, {
