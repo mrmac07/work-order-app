@@ -11,6 +11,7 @@
   <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
   <link rel="apple-touch-icon" href="icon-512.png" />
   <title>Work Order</title>
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
   <style>
     :root {
       --bg: #f1f5f9;
@@ -818,17 +819,13 @@
   <!-- MODAL: SETTINGS -->
   <div id="settingsModal" class="modal-backdrop hidden" onclick="closeModalOnBg(event, 'settingsModal')">
     <div class="modal-sheet">
-      <h2 style="margin:0 0 10px; font-size:19px;">Drive & Fast OCR Settings</h2>
-      <label style="font-size:12px; font-weight:700; color:#334155;">Google Apps Script Web App URL</label>
-      <input id="scriptUrlInput" class="kv-input" placeholder="https://script.google.com/macros/s/.../exec" style="margin:6px 0 14px;" />
-
-      <label style="font-size:12px; font-weight:700; color:#334155;">⚡ Direct Gemini API Key (For 1–2s Ultra-Fast OCR)</label>
-      <p style="font-size:11.5px; color:var(--muted); margin:3px 0 6px;">
-        Saved only on this phone. Bypasses Apps Script delay so OCR finishes in ~1–2 seconds while Drive saves in the background.
+      <h2 style="margin:0 0 10px; font-size:19px;">Google Drive Connection</h2>
+      <p style="font-size:12.5px; color:var(--muted); margin:0 0 10px;">
+        OCR now runs 100% directly on your phone (no AI or API key needed). Paste your Google Apps Script URL below only for Drive photo & Sheet backup.
       </p>
-      <input id="geminiKeyInput" type="password" class="kv-input" placeholder="AIzaSy..." style="margin-bottom:16px;" />
-
-      <button class="btn btn-primary" onclick="saveSettings()">Save Settings</button>
+      <label style="font-size:12px; font-weight:700; color:#334155;">Google Apps Script Web App URL</label>
+      <input id="scriptUrlInput" class="kv-input" placeholder="https://script.google.com/macros/s/.../exec" style="margin:6px 0 16px;" />
+      <button class="btn btn-primary" onclick="saveSettings()">Save URL</button>
     </div>
   </div>
 
@@ -1239,7 +1236,9 @@
       document.getElementById("woMsgPreview").textContent = lines.join("\n");
     }
 
-    // ==================== ULTRA-FAST OCR + BACKGROUND DRIVE UPLOAD ====================
+    // ==================== LOCAL ON-DEVICE OCR (NO AI / NO API KEY) ====================
+    let tessWorker = null;
+
     function loadImageOnce(file) {
       return new Promise((resolve, reject) => {
         const url = URL.createObjectURL(file);
@@ -1250,70 +1249,81 @@
       });
     }
 
-    function resizeLoadedImg(img, maxWidth, quality) {
+    function resizeLoadedImg(img, maxWidth, quality, grayscale = false) {
       let w = img.width, h = img.height;
       if (w > maxWidth) { h = Math.round((h * maxWidth) / w); w = maxWidth; }
       const canvas = document.createElement("canvas");
       canvas.width = w; canvas.height = h;
-      canvas.getContext("2d").drawImage(img, 0, 0, w, h);
+      const ctx = canvas.getContext("2d");
+      if (grayscale) ctx.filter = "grayscale(100%) contrast(140%)";
+      ctx.drawImage(img, 0, 0, w, h);
       return canvas.toDataURL("image/jpeg", quality);
     }
 
-    async function runDirectGeminiOcr(ocrBase64) {
-      const prompt = `Extract fields from this Production Work Order image and return ONLY valid JSON with these exact keys:
-{
-  "orderNo": "Order No. e.g. PRD26-0697",
-  "customer": "Customer code e.g. CC030",
-  "lotPrefix": "1st Lot No. trimmed up to and including the letter B, removing trailing batch digits e.g. REG11954B001 -> REG11954B",
-  "product": "Short product name (e.g. GOLD LEAF WPC - ZEN or WPC - ZENNOH (Plain Bag)). Prefer the concise name from Specific Instructions if present.",
-  "origin": "Country of origin if mentioned (e.g. CHILE), otherwise empty string \"\"",
-  "totalQtyMT": "Total Quantity converted to Metric Tons (MT) as a plain number string (e.g. 150,000 KG -> 150, 100,800 KG -> 100.8)"
-}`;
+    function parseWorkOrderText(rawText) {
+      const text = rawText.replace(/\r/g, "");
+      const out = { orderNo: "", customer: "", lotPrefix: "", product: "", origin: "", totalQtyMT: "" };
 
-      let lastErr = "Gemini OCR failed";
-      for (let i = 0; i < DIRECT_MODELS.length; i++) {
-        const model = DIRECT_MODELS[i];
-        for (let attempt = 1; attempt <= 2; attempt++) {
-          showLoader(attempt === 1 ? `⚡ Scanning (${model})...` : `⚡ Retrying (${model})...`);
-          try {
-            const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(geminiKey)}`;
-            const res = await fetchWithTimeout(url, {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({
-                contents: [{
-                  parts: [
-                    { text: prompt },
-                    { inline_data: { mime_type: "image/jpeg", data: ocrBase64 } }
-                  ]
-                }],
-                generationConfig: { responseMimeType: "application/json", temperature: 0.1 }
-              })
-            }, 18000);
-            const data = await res.json();
-            if (res.ok && data.candidates && data.candidates[0]) {
-              let txt = data.candidates[0].content.parts[0].text || "";
-              txt = txt.replace(/^```json\s*/i, "").replace(/```$/i, "").trim();
-              return JSON.parse(txt);
-            }
-            lastErr = (data.error && data.error.message) ? data.error.message : `HTTP ${res.status}`;
-            const isBusy = res.status === 503 || res.status === 429 || /high demand|overloaded|unavailable|rate/i.test(lastErr);
-            if (isBusy && attempt === 1) {
-              await new Promise(r => setTimeout(r, 1500));
-              continue;
-            }
-            break;
-          } catch (e) {
-            lastErr = (e.name === "AbortError") ? "Request timed out (18s)" : e.message;
-            if (attempt === 1 && e.name !== "AbortError") {
-              await new Promise(r => setTimeout(r, 1200));
-              continue;
-            }
-            break;
-          }
+      // 1. Order No (e.g. PRD26-0697 or PRD26-0640)
+      const woMatch = text.match(/\b(PRD\d{2}[-\s]?\d{3,5})\b/i);
+      if (woMatch) out.orderNo = woMatch[1].replace(/\s+/g, "-").toUpperCase();
+
+      // 2. Customer Code (e.g. CC030, CA022)
+      const custMatch = text.match(/Customer\s*[:;.|]?\s*([A-Z]{2}\d{2,4})\b/i)
+                     || text.match(/\bFOR\s+([A-Z]{2}\d{2,4})\b/i);
+      if (custMatch) out.customer = custMatch[1].toUpperCase();
+
+      // 3. Lot Prefix (e.g. REG11954B001 -> REG11954B)
+      const lotMatch = text.match(/\b(REG\d{4,6}B)\d*\b/i)
+                    || text.match(/1st\s*Lot\s*No\.?\s*[:;.|]?\s*([A-Z]{2,4}\d{4,6}B?)/i);
+      if (lotMatch) {
+        let lp = lotMatch[1].toUpperCase();
+        if (!lp.endsWith("B") && /^REG\d+$/.test(lp)) lp += "B";
+        out.lotPrefix = lp;
+      }
+
+      // 4. Quantity (convert KG to MT automatically)
+      const qtyMatch = text.match(/Quantity\s*[:;.|]?\s*([\d,]+(?:\.\d+)?)\s*(KG|MT)?/i);
+      if (qtyMatch) {
+        let num = parseFloat(qtyMatch[1].replace(/,/g, ""));
+        const unit = (qtyMatch[2] || "").toUpperCase();
+        if (!isNaN(num)) {
+          if (unit === "KG" || num >= 1000) num = num / 1000;
+          out.totalQtyMT = Number(num.toFixed(2)).toString();
         }
       }
-      throw new Error(lastErr);
+
+      // 5. Origin (e.g. ORIGIN: CHILE)
+      const origMatch = text.match(/ORIGIN\s*[:;.-]?\s*([A-Z][A-Z\s]{1,18})/i);
+      if (origMatch) {
+        out.origin = origMatch[1].split(/[\n\r,.|]/)[0].trim().toUpperCase();
+      }
+
+      // 6. Product (check Specific Instructions first, then Item No. line)
+      const specProd = text.match(/TO\s+PACK\s+(?:PLAIN\s+BAG\s*[-:]?\s*)?([A-Z0-9\s\-\/]+?)(?:\s*[-:]?\s*ORIGIN|\n)/i);
+      if (specProd && specProd[1].trim().length > 2) {
+        out.product = specProd[1].trim();
+      } else {
+        const glMatch = text.match(/\b(GOLD\s*LEAF[^\n\r]{2,35})/i)
+                     || text.match(/\b(WHEY\s+PROTEIN[^\n\r]{2,35})/i)
+                     || text.match(/\b(WPC\s*[-–][^\n\r]{2,30})/i);
+        if (glMatch) out.product = glMatch[1].trim();
+      }
+
+      return out;
+    }
+
+    async function runLocalOcr(ocrDataUrl) {
+      if (typeof Tesseract === "undefined") {
+        throw new Error("OCR engine still loading — check internet once and retry");
+      }
+      if (!tessWorker) {
+        showLoader("⚡ Starting local OCR engine (first time only)...");
+        tessWorker = await Tesseract.createWorker("eng");
+      }
+      showLoader("⚡ Reading text on device...");
+      const { data: { text } } = await tessWorker.recognize(ocrDataUrl);
+      return parseWorkOrderText(text || "");
     }
 
     async function handleImageUpload(event) {
@@ -1326,10 +1336,9 @@
 
       showLoader("📷 Preparing photo...");
       try {
-        // Single-pass image load (prevents high-MP mobile memory stall)
         const loadedImg = await loadImageOnce(file);
-        const ocrDataUrl = resizeLoadedImg(loadedImg, 1024, 0.72);
-        const archiveDataUrl = resizeLoadedImg(loadedImg, 1500, 0.80);
+        const ocrDataUrl = resizeLoadedImg(loadedImg, 1400, 0.85, true);
+        const archiveDataUrl = resizeLoadedImg(loadedImg, 1500, 0.80, false);
 
         wo.localPreview = archiveDataUrl;
         loadWoIntoForm();
@@ -1366,48 +1375,22 @@
           .catch(() => {});
         }
 
-        const ocrBase64 = ocrDataUrl.split(",")[1];
-        let extracted = null;
+        const extracted = await runLocalOcr(ocrDataUrl);
+        let foundAny = false;
+        if (extracted.orderNo) { wo.orderNo = extracted.orderNo; foundAny = true; }
+        if (extracted.customer) { wo.customer = extracted.customer; foundAny = true; }
+        if (extracted.lotPrefix) { wo.lotPrefix = extracted.lotPrefix; foundAny = true; }
+        if (extracted.product) { wo.product = extracted.product; foundAny = true; }
+        if (extracted.origin) { wo.origin = extracted.origin; foundAny = true; }
+        if (extracted.totalQtyMT) { wo.totalQtyMT = extracted.totalQtyMT; foundAny = true; }
 
-        if (geminiKey) {
-          extracted = await runDirectGeminiOcr(ocrBase64);
-        } else if (scriptUrl) {
-          showLoader("☁️ Scanning via Google Script...");
-          const res = await fetchWithTimeout(scriptUrl, {
-            method: "POST",
-            headers: { "Content-Type": "text/plain;charset=utf-8" },
-            body: JSON.stringify({
-              action: "ocr_only",
-              mimeType: "image/jpeg",
-              imageBase64: ocrBase64
-            })
-          }, 25000);
-          const json = await res.json();
-          if (json.status === "ok" && json.extracted) extracted = json.extracted;
-          else throw new Error(json.warning || json.message || "OCR failed");
-        } else {
-          hideLoader();
-          showToast("Preview loaded. Add Drive URL or Gemini Key in ⚙ Settings!");
-          return;
-        }
-
-        if (extracted) {
-          if (extracted.orderNo) wo.orderNo = extracted.orderNo;
-          if (extracted.customer) wo.customer = extracted.customer;
-          if (extracted.lotPrefix) wo.lotPrefix = extracted.lotPrefix;
-          if (extracted.product) wo.product = extracted.product;
-          wo.origin = extracted.origin || "";
-          if (extracted.totalQtyMT) wo.totalQtyMT = String(extracted.totalQtyMT).replace(/[^\d.]/g, "");
-          saveLocal();
-          syncToCloud();
-          loadWoIntoForm();
-          showToast("⚡ Extracted!");
-        }
+        saveLocal();
+        syncToCloud();
+        loadWoIntoForm();
+        showToast(foundAny ? "⚡ Extracted on device!" : "Photo loaded — please verify fields");
       } catch (err) {
-        const msg = err.name === "AbortError" ? "Timed out — please try again" : err.message;
-        showToast("OCR failed: " + msg);
+        showToast("OCR error: " + err.message);
       } finally {
-        activeAbortController = null;
         hideLoader();
         event.target.value = "";
       }
@@ -1679,16 +1662,13 @@
     // ==================== CLOUD SYNC & SETTINGS ====================
     function openSettings() {
       document.getElementById("scriptUrlInput").value = scriptUrl;
-      document.getElementById("geminiKeyInput").value = geminiKey;
-      document.getElementById("settingsModal").classList.remove("hidden");
+            document.getElementById("settingsModal").classList.remove("hidden");
     }
 
     function saveSettings() {
       scriptUrl = document.getElementById("scriptUrlInput").value.trim();
-      geminiKey = document.getElementById("geminiKeyInput").value.trim();
-      localStorage.setItem(URL_KEY, scriptUrl);
-      localStorage.setItem(GEMINI_KEY_STORAGE, geminiKey);
-      document.getElementById("settingsModal").classList.add("hidden");
+            localStorage.setItem(URL_KEY, scriptUrl);
+            document.getElementById("settingsModal").classList.add("hidden");
       showToast("Settings saved!");
       if (scriptUrl) syncFromCloud();
     }
