@@ -1862,6 +1862,23 @@
       return canvas.toDataURL("image/jpeg", quality);
     }
 
+    // Crop top 65% of the Work Order sheet & zoom/upscale to 2200px wide for crisp OCR
+    function cropAndZoomForOcr(img) {
+      const cropH = Math.round(img.height * 0.65);
+      const targetW = 2200;
+      const scale = targetW / img.width;
+      const targetH = Math.round(cropH * scale);
+      const canvas = document.createElement("canvas");
+      canvas.width = targetW;
+      canvas.height = targetH;
+      const ctx = canvas.getContext("2d");
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, targetW, targetH);
+      ctx.filter = "grayscale(100%) contrast(195%) brightness(90%)";
+      ctx.drawImage(img, 0, 0, img.width, cropH, 0, 0, targetW, targetH);
+      return canvas.toDataURL("image/jpeg", 0.92);
+    }
+
     function parseWorkOrderText(rawText) {
       const text = rawText.replace(/\r/g, "");
       const out = { orderNo: "", customer: "", lotPrefix: "", product: "", origin: "", totalQtyMT: "" };
@@ -1903,9 +1920,8 @@
         }
       }
 
-      // Origin: matches "ORIGIN: CHILE" OR "PROD OF SINGAPORE"
-      const origMatch = text.match(/ORIGIN\s*[:;.-]?\s*([A-Z][A-Z\s]{1,18})/i)
-                     || text.match(/PROD\s+OF\s+([A-Z][A-Z\s]{1,18})/i);
+      // Origin: ONLY extract if "ORIGIN:" is explicitly printed, otherwise leave blank
+      const origMatch = text.match(/\bORIGIN\s*[:;.-]\s*([A-Z][A-Z\s]{1,18})/i);
       if (origMatch) out.origin = origMatch[1].split(/[\n\r,.|]/)[0].trim().toUpperCase();
 
       const specProd = text.match(/TO\s+PACK\s+(?:PLAIN\s+BAG\s*[-:]?\s*)?([A-Z0-9\s\-\/]+?)(?:\s*[-:]?\s*ORIGIN|\n)/i);
@@ -1966,7 +1982,7 @@
       showLoader("📷 Preparing photo...");
       try {
         const loadedImg = await loadImageOnce(file);
-        const ocrDataUrl = resizeLoadedImg(loadedImg, 1800, 0.90, true);
+        const ocrDataUrl = cropAndZoomForOcr(loadedImg);
         const archiveDataUrl = resizeLoadedImg(loadedImg, 1000, 0.72, false);
 
         wo.localPreview = archiveDataUrl;
