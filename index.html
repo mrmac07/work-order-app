@@ -1857,7 +1857,7 @@
       const canvas = document.createElement("canvas");
       canvas.width = w; canvas.height = h;
       const ctx = canvas.getContext("2d");
-      if (grayscale) ctx.filter = "grayscale(100%) contrast(140%)";
+      if (grayscale) ctx.filter = "grayscale(100%) contrast(185%) brightness(92%)";
       ctx.drawImage(img, 0, 0, w, h);
       return canvas.toDataURL("image/jpeg", quality);
     }
@@ -1873,32 +1873,39 @@
                      || text.match(/\bFOR\s+([A-Z]{2}\d{2,4})\b/i);
       if (custMatch) out.customer = custMatch[1].toUpperCase();
 
-      const lotMatch = text.match(/\b(REG\d{4,6}B)\d*\b/i)
+      // Lot No: handles REG11899B001 AND OCR misreading B as 8 (REG118998001)
+      const lotMatch = text.match(/\b(REG\d{5})[B8]\d{2,3}\b/i)
+                    || text.match(/\b(REG\d{4,6}B)\d*\b/i)
                     || text.match(/1st\s*Lot\s*No\.?\s*[:;.|]?\s*([A-Z]{2,4}\d{4,6}B?)/i);
       if (lotMatch) {
         let lp = lotMatch[1].toUpperCase();
-        if (!lp.endsWith("B") && /^REG\d+$/.test(lp)) lp += "B";
+        if (!lp.endsWith("B")) lp += "B";
         out.lotPrefix = lp;
       }
 
-      const mQtyLabel = text.match(/Quantity[\s:;.|_-]{0,25}([\d]{2,3}[,.\s]?\d{3}|\d{4,6})/i);
+      // Quantity in KG -> MT (also handles 100,800 or 100.800 or 100800)
+      const mQtyLabel = text.match(/Quantity[\s:;.|_-]{0,30}([\d]{2,3}[,.\s]?\d{3}|\d{4,6})/i);
       const mBeforeKg = text.match(/([\d]{2,3}[,.\s]?\d{3}|\d{4,6})\s*(?:KG|KGS|KQ|K6)\b/i);
-      const mCommaKg = text.match(/\b(\d{2,3},\d{3})\b/);
+      const mCommaKg = text.match(/\b(\d{2,3}[,.]\d{3})\b/);
       const rawKgStr = (mQtyLabel && mQtyLabel[1]) || (mBeforeKg && mBeforeKg[1]) || (mCommaKg && mCommaKg[1]) || "";
       if (rawKgStr) {
         const parsedKg = parseFloat(rawKgStr.replace(/[,.\s]/g, ""));
-        if (!isNaN(parsedKg) && parsedKg > 0) out.totalQtyMT = Number((parsedKg / 1000).toFixed(2)).toString();
+        if (!isNaN(parsedKg) && parsedKg >= 1000) {
+          out.totalQtyMT = Number((parsedKg / 1000).toFixed(2)).toString();
+        }
       }
+      // Fallback: Nbr Bags * 0.025 = MT (ignores "4,000 BAGS" in Specific Instructions by prioritizing Nbr Bags)
       if (!out.totalQtyMT) {
-        const mBags = text.match(/(?:Nbr|No\.?|Number)\s*Bags[\s:;.|_-]{0,20}([\d,.\s]{3,7})/i)
-                   || text.match(/Bags[\s:;.|_-]{0,15}(\d{1,2}[,.]\d{3}|\d{3,5})/i);
+        const mBags = text.match(/(?:Nbr|No\.?|Number)\s*Bags[\s:;.|_-]{0,25}(\d{1,2}[,.\s]?\d{3}|\d{3,5})/i);
         if (mBags && mBags[1]) {
           const bagsNum = parseFloat(mBags[1].replace(/[,.\s]/g, ""));
           if (!isNaN(bagsNum) && bagsNum > 0) out.totalQtyMT = Number((bagsNum * 0.025).toFixed(2)).toString();
         }
       }
 
-      const origMatch = text.match(/ORIGIN\s*[:;.-]?\s*([A-Z][A-Z\s]{1,18})/i);
+      // Origin: matches "ORIGIN: CHILE" OR "PROD OF SINGAPORE"
+      const origMatch = text.match(/ORIGIN\s*[:;.-]?\s*([A-Z][A-Z\s]{1,18})/i)
+                     || text.match(/PROD\s+OF\s+([A-Z][A-Z\s]{1,18})/i);
       if (origMatch) out.origin = origMatch[1].split(/[\n\r,.|]/)[0].trim().toUpperCase();
 
       const specProd = text.match(/TO\s+PACK\s+(?:PLAIN\s+BAG\s*[-:]?\s*)?([A-Z0-9\s\-\/]+?)(?:\s*[-:]?\s*ORIGIN|\n)/i);
@@ -1959,7 +1966,7 @@
       showLoader("📷 Preparing photo...");
       try {
         const loadedImg = await loadImageOnce(file);
-        const ocrDataUrl = resizeLoadedImg(loadedImg, 1400, 0.85, true);
+        const ocrDataUrl = resizeLoadedImg(loadedImg, 1800, 0.90, true);
         const archiveDataUrl = resizeLoadedImg(loadedImg, 1000, 0.72, false);
 
         wo.localPreview = archiveDataUrl;
