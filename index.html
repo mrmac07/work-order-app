@@ -12,6 +12,7 @@
   <link rel="apple-touch-icon" href="icon-512.png" />
   <title>Work Order</title>
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/html2pdf.js@0.10.1/dist/html2pdf.bundle.min.js"></script>
   <style>
     :root {
       --bg: #f1f5f9;
@@ -632,6 +633,132 @@
     }
     .zoom-viewport { flex: 1; overflow: auto; -webkit-overflow-scrolling: touch; display: flex; align-items: flex-start; justify-content: flex-start; padding: 12px; }
     .zoom-viewport img { transform-origin: top left; display: block; margin: auto; transition: width 0.15s ease; }
+
+    /* UNIFIED A4 PDF VIEWER & SUMMARY REPORT */
+    .tile-pdf { background: linear-gradient(135deg, #334155 0%, #4f46e5 100%); }
+    .a4-modal {
+      position: fixed; inset: 0; z-index: 430; background: #1e293b;
+      display: flex; flex-direction: column;
+    }
+    .a4-head {
+      background: #0f172a; color: #fff; padding: 11px 14px;
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      border-bottom: 1px solid #334155;
+    }
+    .a4-head-title { font-weight: 800; font-size: 14.5px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .a4-subbar {
+      background: #1e293b; color: #e2e8f0; padding: 7px 12px;
+      display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+      border-bottom: 1px solid #334155; font-size: 12px;
+    }
+    .a4-filter-group { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+    .a4-filter-pill {
+      border: 1px solid #475569; background: #0f172a; color: #cbd5e1;
+      padding: 4px 10px; border-radius: 99px; font-size: 11.5px; font-weight: 700; cursor: pointer;
+    }
+    .a4-filter-pill.active { background: #4f46e5; border-color: #6366f1; color: #fff; }
+    .a4-photos-toggle {
+      display: inline-flex; align-items: center; gap: 5px; cursor: pointer;
+      background: #0f172a; border: 1px solid #475569; padding: 4px 9px; border-radius: 99px;
+      font-size: 11.5px; font-weight: 700; color: #e2e8f0; user-select: none;
+    }
+    .a4-photos-toggle input { width: 14px; height: 14px; accent-color: #6366f1; margin: 0; }
+    .a4-zoom-group { display: flex; align-items: center; gap: 5px; margin-left: auto; }
+    .a4-zoom-group button {
+      background: #334155; color: #fff; border: none; border-radius: 7px;
+      padding: 4px 9px; font-size: 12px; font-weight: 700; cursor: pointer;
+    }
+    .a4-orient-tag {
+      font-size: 10.5px; font-weight: 700; color: #93c5fd; background: rgba(59,130,246,0.16);
+      padding: 3px 7px; border-radius: 6px; white-space: nowrap;
+    }
+    .a4-scroll {
+      flex: 1; overflow: auto; -webkit-overflow-scrolling: touch;
+      background: #475569; padding: 14px; touch-action: pan-x pan-y;
+    }
+    .a4-sizer { position: relative; margin: 0 auto; }
+    .a4-scale-wrap { transform-origin: 0 0; position: absolute; top: 0; left: 0; }
+    .a4-paper {
+      background: #ffffff; color: #0f172a; box-shadow: 0 12px 34px rgba(0,0,0,0.38);
+      border-radius: 3px; padding: 28px 30px; box-sizing: border-box;
+      font-family: Arial, "Segoe UI", Roboto, sans-serif;
+    }
+    .a4-paper.portrait { width: 794px; min-height: 1123px; }
+    .a4-paper.landscape { width: 1123px; min-height: 794px; }
+    .a4-foot {
+      background: #0f172a; border-top: 1px solid #334155;
+      padding: 10px 12px calc(12px + env(safe-area-inset-bottom));
+      display: flex; gap: 7px; justify-content: center; flex-wrap: wrap;
+    }
+    .a4-act-btn {
+      flex: 1; min-width: 96px; max-width: 170px; border: none; border-radius: 11px;
+      padding: 11px 10px; font-size: 12.5px; font-weight: 800; color: #fff; cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center; gap: 5px; white-space: nowrap;
+    }
+    .a4-act-btn:active:not(:disabled) { transform: scale(0.96); }
+    .a4-act-btn:disabled { opacity: 0.6; cursor: wait; }
+    .a4-btn-dl { background: linear-gradient(135deg, #4f46e5 0%, #6366f1 100%); }
+    .a4-btn-share { background: linear-gradient(135deg, #059669 0%, #10b981 100%); }
+    .a4-btn-drive { background: #2563eb; }
+    .a4-btn-print { background: #334155; border: 1px solid #475569; }
+
+    /* Scoped A4 Document Typography & Tables (Zero Global Leakage) */
+    .a4-doc { color: #0f172a; font-family: Arial, "Segoe UI", sans-serif; font-size: 12px; line-height: 1.45; }
+    .a4-doc-header {
+      display: flex; align-items: center; justify-content: space-between; gap: 14px;
+      padding-bottom: 12px; margin-bottom: 14px; border-bottom: 2.5px solid #1e293b;
+    }
+    .a4-doc-logo { height: 52px; width: auto; display: block; object-fit: contain; }
+    .a4-doc-title-wrap { flex: 1; text-align: right; }
+    .a4-doc-title { margin: 0; font-size: 17px; font-weight: 800; color: #0f172a; letter-spacing: 0.2px; }
+    .a4-doc-meta { margin-top: 4px; font-size: 11.5px; color: #475569; }
+    .a4-doc-meta b { color: #0f172a; }
+    .a4-doc-badges { display: flex; gap: 6px; justify-content: flex-end; flex-wrap: wrap; margin-top: 5px; }
+    .a4-doc-pill {
+      display: inline-block; padding: 2px 8px; border-radius: 99px; font-size: 10.5px; font-weight: 700;
+      background: #e0e7ff; color: #3730a3; border: 1px solid #c7d2fe;
+    }
+    .a4-doc-pill.ok { background: #dcfce7; color: #166534; border-color: #bbf7d0; }
+    .a4-doc-pill.off { background: #f1f5f9; color: #64748b; border-color: #cbd5e1; }
+    .a4-sec-title {
+      margin: 16px 0 7px; padding: 5px 10px; background: #f1f5f9; border-left: 4px solid #4f46e5;
+      font-size: 12.5px; font-weight: 800; color: #0f172a; text-transform: uppercase; letter-spacing: 0.3px;
+      page-break-after: avoid; break-after: avoid;
+    }
+    .a4-sec-title.red { border-left-color: #dc2626; background: #fef2f2; color: #991b1b; }
+    .a4-sec-title.green { border-left-color: #059669; background: #ecfdf5; color: #065f46; }
+    .a4-sec-title.purple { border-left-color: #9333ea; background: #faf5ff; color: #6b21a8; }
+    .a4-table { width: 100%; border-collapse: collapse; font-size: 11px; margin-bottom: 10px; }
+    .a4-table th, .a4-table td { border: 1px solid #334155; padding: 5px 6px; text-align: center; vertical-align: middle; }
+    .a4-table th { background: #f8fafc; font-weight: 700; color: #0f172a; }
+    .a4-table tr { page-break-inside: avoid; break-inside: avoid; }
+    .a4-table td.left { text-align: left; }
+    .a4-doc .md-table { min-width: 0; width: 100%; font-size: 10.5px; margin-bottom: 8px; }
+    .a4-doc .md-table th, .a4-doc .md-table td { padding: 4px 3px; word-break: break-word; }
+    .a4-note-box {
+      margin-top: 6px; margin-bottom: 10px; padding: 7px 10px;
+      border: 1px solid #cbd5e1; background: #f8fafc; border-radius: 6px; font-size: 11.5px;
+      page-break-inside: avoid; break-inside: avoid;
+    }
+    .a4-hl-card {
+      border: 1px solid #fecaca; background: #fff; border-left: 4px solid #dc2626;
+      border-radius: 6px; padding: 9px 11px; margin-bottom: 9px;
+      page-break-inside: avoid; break-inside: avoid;
+    }
+    .a4-hl-title { font-size: 12.5px; font-weight: 800; color: #b91c1c; margin-bottom: 4px; }
+    .a4-photo-group { margin-bottom: 10px; page-break-inside: avoid; break-inside: avoid; }
+    .a4-photo-label { font-size: 11.5px; font-weight: 700; color: #1e293b; margin-bottom: 5px; }
+    .a4-photo-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .a4-photo-item {
+      border: 1px solid #cbd5e1; border-radius: 6px; overflow: hidden; background: #f8fafc;
+      padding: 3px; text-align: center; page-break-inside: avoid; break-inside: avoid;
+    }
+    .a4-photo-item img { width: 100%; height: 150px; object-fit: cover; display: block; border-radius: 4px; }
+    .a4-empty { color: #64748b; font-style: italic; font-size: 11.5px; padding: 6px 2px; }
+    .a4-footer {
+      margin-top: 18px; padding-top: 8px; border-top: 1px solid #cbd5e1;
+      display: flex; justify-content: space-between; font-size: 10px; color: #64748b;
+    }
 
     .fg-wo-block { border: 1px solid var(--border); border-radius: 12px; padding: 10px; margin-top: 10px; background: #f8fafc; }
     .fg-wo-title { font-size: 13px; font-weight: 700; color: #1e293b; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; }
@@ -1369,6 +1496,14 @@
           </div>
           <div class="tile-icon">📧</div>
         </div>
+
+        <div class="tile tile-pdf" onclick="openShiftPdfSummary()">
+          <div>
+            <h2>Shift PDF Summary</h2>
+            <p id="hubPdfSummary">View, download &amp; share A4 shift report</p>
+          </div>
+          <div class="tile-icon">📄</div>
+        </div>
       </div>
     </section>
 
@@ -1711,6 +1846,14 @@
             <p id="l3HubHlSummary">0 highlight(s)</p>
           </div>
           <div class="tile-icon">⚠️</div>
+        </div>
+
+        <div class="tile tile-pdf" onclick="openL3ShiftPdfSummary()">
+          <div>
+            <h2>Shift PDF Summary</h2>
+            <p id="l3HubPdfSummary">View, download &amp; share A4 shift report</p>
+          </div>
+          <div class="tile-icon">📄</div>
         </div>
       </div>
     </section>
@@ -2244,36 +2387,41 @@
     </div>
   </div>
 
-  <!-- FULL MD PDF PREVIEW MODAL -->
-  <div id="mdPdfModal" class="md-pdf-modal hidden">
-    <div class="md-pdf-modal-bar">
-      <div id="mdPdfModalTitle" style="font-weight:700; font-size:15px;">Line 1 — MD Log Preview</div>
-      <div style="display:flex; gap:6px;">
-        <button class="zoom-btn" style="background:#2563eb; font-size:12px;" onclick="printMdTable(activeMdPdfLine)">🖨️ Print</button>
-        <button class="zoom-btn edit-only" style="background:#059669; font-size:12px;" onclick="saveMdPdfToDrive(activeMdPdfLine)">☁️ Save PDF</button>
-        <button class="zoom-btn" style="background:#ef4444; font-size:12px;" onclick="closeMdPdfPreview()">✕</button>
+  <!-- UNIFIED A4 PDF VIEWER & EXPORT MODAL -->
+  <div id="a4PdfModal" class="a4-modal hidden">
+    <div class="a4-head">
+      <div id="a4ModalTitle" class="a4-head-title">A4 PDF Preview</div>
+      <button type="button" class="zoom-btn" style="background:#ef4444; flex-shrink:0;" onclick="closeA4PdfModal()">✕ Close</button>
+    </div>
+    <div class="a4-subbar">
+      <div id="a4LineFilterGroup" class="a4-filter-group hidden">
+        <button type="button" class="a4-filter-pill active" data-line="all" onclick="setA4LineFilter('all')">All Lines</button>
+        <button type="button" class="a4-filter-pill" data-line="line1" onclick="setA4LineFilter('line1')">Line 1</button>
+        <button type="button" class="a4-filter-pill" data-line="line2" onclick="setA4LineFilter('line2')">Line 2</button>
+      </div>
+      <label id="a4PhotosToggleWrap" class="a4-photos-toggle hidden">
+        <input type="checkbox" id="a4IncludePhotos" checked onchange="onA4PhotosToggle(this.checked)" />
+        <span>📷 Photos</span>
+      </label>
+      <div class="a4-zoom-group">
+        <span id="a4OrientTag" class="a4-orient-tag">A4 Portrait</span>
+        <button type="button" onclick="a4StepZoom(-0.15)" title="Zoom Out">−</button>
+        <button type="button" id="a4ZoomPctBtn" onclick="a4FitWidth()" title="Fit to Screen">Fit</button>
+        <button type="button" onclick="a4StepZoom(0.15)" title="Zoom In">+</button>
       </div>
     </div>
-    <div class="md-pdf-modal-body">
-      <div class="md-pdf-sheet">
-        <div id="mdPdfModalSub" style="text-align:center; font-size:13px; font-weight:700; margin-bottom:8px;"></div>
-        <div id="mdPdfModalContent"></div>
+    <div id="a4Scroll" class="a4-scroll">
+      <div id="a4Sizer" class="a4-sizer">
+        <div id="a4ScaleWrap" class="a4-scale-wrap">
+          <div id="a4Paper" class="a4-paper portrait"></div>
+        </div>
       </div>
     </div>
-  </div>
-
-  <!-- MODAL: L3 REJECTION PDF PREVIEW -->
-  <div id="l3RejPdfModal" class="md-pdf-modal hidden">
-    <div class="md-pdf-modal-bar">
-      <div style="font-weight:700; font-size:15px;">Line 3 — Rejection Report</div>
-      <div style="display:flex; gap:6px;">
-        <button class="zoom-btn" style="background:#2563eb; font-size:12px;" onclick="printL3RejReport()">🖨️ Print</button>
-        <button class="zoom-btn edit-only" style="background:#059669; font-size:12px;" onclick="saveL3RejPdfToDrive()">☁️ Save PDF</button>
-        <button class="zoom-btn" style="background:#ef4444; font-size:12px;" onclick="closeL3RejPdfPreview()">✕</button>
-      </div>
-    </div>
-    <div class="md-pdf-modal-body">
-      <div class="md-pdf-sheet" id="l3RejPdfContent"></div>
+    <div class="a4-foot">
+      <button type="button" id="a4BtnDownload" class="a4-act-btn a4-btn-dl" onclick="downloadA4Pdf()">⬇️ Download PDF</button>
+      <button type="button" id="a4BtnShare" class="a4-act-btn a4-btn-share" onclick="shareA4Pdf()">📤 Share PDF</button>
+      <button type="button" id="a4BtnDrive" class="a4-act-btn a4-btn-drive edit-only hidden" onclick="saveCurrentA4ToDrive()">☁️ Save Drive</button>
+      <button type="button" id="a4BtnPrint" class="a4-act-btn a4-btn-print" onclick="printCurrentA4Pdf()">🖨️ Print A4</button>
     </div>
   </div>
 
@@ -2483,9 +2631,10 @@
         qcCloseModalImmediate(qcActiveModalStack[qcActiveModalStack.length - 1]);
         return;
       }
-      for (const id of ["zoomModal", "mdPdfModal", "l3RejPdfModal", "editShiftModal", "newShiftModal", "newL3WoModal", "newL3ShiftModal", "settingsModal"]) {
-        if (!document.getElementById(id).classList.contains("hidden")) {
-          document.getElementById(id).classList.add("hidden");
+      for (const id of ["a4PdfModal", "zoomModal", "editShiftModal", "newShiftModal", "newL3WoModal", "newL3ShiftModal", "settingsModal"]) {
+        const el = document.getElementById(id);
+        if (el && !el.classList.contains("hidden")) {
+          el.classList.add("hidden");
           return;
         }
       }
@@ -3091,6 +3240,18 @@
         else if (qc && qc.downloadedAt) qcEl.textContent = `✓ .eml Exported • ${qcCountPhotos(qc)} photo(s)`;
         else if (qc && qc.initialized) qcEl.textContent = `Draft ready • ${qcCountPhotos(qc)} photo(s) • Tap to export`;
         else qcEl.textContent = "Auto-extract shift details & export .eml";
+      }
+
+      const pdfEl = document.getElementById("hubPdfSummary");
+      if (pdfEl) {
+        const woCnt = (s.line1Active ? s.line1.filter(w => (w.orderNo || "").trim()).length : 0) +
+                      (s.line2Active ? s.line2.filter(w => (w.orderNo || "").trim()).length : 0);
+        const mdCnt = (s.mdLogs || []).length;
+        const hlCnt = (s.highlights || []).length;
+        const picCnt = countAllPics(s);
+        pdfEl.textContent = (woCnt || mdCnt || hlCnt || picCnt)
+          ? `${woCnt} WO • ${mdCnt} MD • ${hlCnt} Highlight • ${picCnt} photo(s)`
+          : "View, download & share A4 shift report";
       }
     }
 
@@ -3815,45 +3976,39 @@
       document.getElementById("mdTableWrapL2").innerHTML = buildCompactMdTableHtml("Line 2");
     }
 
+    function buildMdA4Body(lineName) {
+      const shift = getActiveShift();
+      const rowsCount = (shift.mdLogs || []).filter(l => l.lineName === lineName).length;
+      const header = buildA4DocHeaderHtml(
+        `METAL DETECTOR VERIFICATION LOG — ${lineName.toUpperCase()}`,
+        `Shift: <b>${a4Esc(shift.name)}</b> &nbsp;|&nbsp; CCP2 Verification`,
+        `<span class="a4-doc-pill ok">${a4Esc(lineName)}</span><span class="a4-doc-pill">${rowsCount} test(s) logged</span>`
+      );
+      return `${header}${buildMdTableHtml(lineName, true)}${buildA4DocFooterHtml(`ANBROS • Metal Detector Log (${lineName})`)}`;
+    }
+
     function openMdPdfPreview(lineName) {
       activeMdPdfLine = lineName;
       const shift = getActiveShift();
-      document.getElementById("mdPdfModalTitle").textContent = `${lineName} — Full MD Log`;
-      document.getElementById("mdPdfModalSub").textContent = `METAL DETECTOR VERIFICATION LOG — ${lineName.toUpperCase()} (${shift.name})`;
-      document.getElementById("mdPdfModalContent").innerHTML = buildMdTableHtml(lineName, true);
-      history.pushState({ modal: "mdPdf" }, "");
-      document.getElementById("mdPdfModal").classList.remove("hidden");
+      openA4PdfViewer({
+        type: "md",
+        title: `${lineName} — MD Log (A4 Landscape)`,
+        orientation: "landscape",
+        showLineFilter: false,
+        showPhotosToggle: false,
+        getFileName: () => a4SafeFileName(`MD_Log_${lineName}_${shift.name}`),
+        driveSaveFn: () => saveMdPdfToDrive(lineName),
+        renderBodyFn: () => buildMdA4Body(lineName)
+      });
     }
 
     function closeMdPdfPreview() {
-      if (!document.getElementById("mdPdfModal").classList.contains("hidden")) history.back();
+      closeA4PdfModal();
     }
 
     function buildPrintableMdDocument(lineName) {
       const shift = getActiveShift();
-      const tableHtml = buildMdTableHtml(lineName, true);
-      return `<!DOCTYPE html>
-<html>
-<head>
-<meta charset="UTF-8" />
-<title>MD Log - ${lineName} - ${shift.name}</title>
-<style>
-  @page { size: A4 landscape; margin: 12mm; }
-  body { font-family: Arial, sans-serif; color: #000; margin: 0; }
-  h2 { margin: 0 0 4px; font-size: 16px; text-align: center; }
-  .meta { text-align: center; font-size: 12px; margin-bottom: 12px; color: #333; }
-  .md-table { width: 100%; border-collapse: collapse; font-size: 11px; }
-  .md-table th, .md-table td { border: 1px solid #000; padding: 5px 4px; text-align: center; vertical-align: middle; }
-  .md-note-cell { text-align: left !important; font-size: 10px; font-weight: normal; padding: 5px 8px !important; }
-  .md-tick { color: #16a34a; font-weight: bold; font-size: 14px; }
-</style>
-</head>
-<body>
-  <h2>METAL DETECTOR VERIFICATION LOG — ${lineName.toUpperCase()}</h2>
-  <div class="meta">Shift: <b>${shift.name}</b></div>
-  ${tableHtml}
-</body>
-</html>`;
+      return buildA4StandaloneHtml(buildMdA4Body(lineName), `MD Log - ${lineName} - ${shift.name}`, "landscape");
     }
 
     function printMdTable(lineName) {
@@ -4261,39 +4416,64 @@
       }
     }
 
-    // Dynamic Highlight PDF: ONLY includes fields that are filled
+    // Dynamic Highlight PDF: ONLY includes fields that are filled (A4 Portrait)
+    function buildHighlightA4Body(hlIdx, includePhotos = true) {
+      const shift = getActiveShift();
+      const hl = shift.highlights[hlIdx];
+      if (!hl) return `<div class="a4-empty">Highlight not found.</div>`;
+      const badges = [];
+      if (hl.line && hl.line.trim()) badges.push(`<span class="a4-doc-pill">${a4Esc(hl.line.trim())}</span>`);
+      if (hl.time && hl.time.trim()) badges.push(`<span class="a4-doc-pill off">Time: ${a4Esc(hl.time.trim())}</span>`);
+      const header = buildA4DocHeaderHtml(
+        `HIGHLIGHT REPORT: ${hl.title || "Incident"}`,
+        `Shift: <b>${a4Esc(shift.name)}</b>`,
+        badges.join("")
+      );
+
+      let sections = "";
+      if (hl.summary && hl.summary.trim()) {
+        sections += `<div class="a4-sec-title red">Incident Summary</div><div class="a4-note-box">${a4Nl2br(hl.summary)}</div>`;
+      }
+      if (hl.resolution && hl.resolution.trim()) {
+        sections += `<div class="a4-sec-title green">How It Was Solved / Action Taken</div><div class="a4-note-box">${a4Nl2br(hl.resolution)}</div>`;
+      }
+      if (!sections) {
+        sections += `<div class="a4-empty">No summary or resolution entered yet.</div>`;
+      }
+
+      if (includePhotos) {
+        const photoCards = (hl.photos || []).map((p, i) => {
+          const src = a4ResolvePhotoSrc(p, false);
+          return src ? `<div class="a4-photo-item"><img src="${src}" alt="Highlight photo ${i + 1}" /></div>` : "";
+        }).filter(Boolean).join("");
+        if (photoCards) {
+          sections += `<div class="a4-sec-title">Incident Photos (${(hl.photos || []).length})</div><div class="a4-photo-grid">${photoCards}</div>`;
+        }
+      }
+      return `${header}${sections}${buildA4DocFooterHtml("ANBROS • Highlight / Incident Report")}`;
+    }
+
     function buildHighlightPdfHtml(hlIdx) {
       const shift = getActiveShift();
       const hl = shift.highlights[hlIdx];
-      let sections = "";
-      if (hl.time && hl.time.trim()) sections += `<p><b>Time:</b> ${hl.time}</p>`;
-      if (hl.line && hl.line.trim()) sections += `<p><b>Affected Line:</b> ${hl.line}</p>`;
-      if (hl.summary && hl.summary.trim()) sections += `<h3>Incident Summary</h3><p>${hl.summary.replace(/\n/g, "<br/>")}</p>`;
-      if (hl.resolution && hl.resolution.trim()) sections += `<h3>How It Was Solved / Action Taken</h3><p>${hl.resolution.replace(/\n/g, "<br/>")}</p>`;
-
-      const photoImgs = (hl.photos || []).map(p => {
-        const src = imgCacheMem[p.id] || p.thumb || "";
-        return src ? `<img src="${src}" style="width:220px; height:auto; margin:6px; border:1px solid #ccc; border-radius:6px;" />` : "";
-      }).filter(Boolean).join("");
-      if (photoImgs) sections += `<h3>Photos</h3><div>${photoImgs}</div>`;
-
-      return `<!DOCTYPE html>
-<html><head><meta charset="UTF-8" /><title>${hl.title}</title>
-<style>body{font-family:Arial,sans-serif;padding:18px;color:#111;} h2{margin:0 0 4px;color:#b91c1c;} h3{margin:14px 0 4px;font-size:14px;border-bottom:1px solid #ddd;padding-bottom:3px;} p{margin:4px 0;font-size:13px;line-height:1.5;}</style>
-</head><body>
-  <h2>HIGHLIGHT REPORT: ${hl.title}</h2>
-  <p style="color:#555;"><b>Shift:</b> ${shift.name}</p>
-  ${sections}
-</body></html>`;
+      return buildA4StandaloneHtml(buildHighlightA4Body(hlIdx, true), `Highlight - ${hl ? hl.title : "Report"}`, "portrait");
     }
 
     function printHighlightPdf(hlIdx) {
-      const win = window.open("", "_blank");
-      if (!win) return showToast("Allow popups to print PDF");
-      win.document.write(buildHighlightPdfHtml(hlIdx));
-      win.document.close();
-      win.focus();
-      setTimeout(() => win.print(), 300);
+      const shift = getActiveShift();
+      const hl = shift.highlights[hlIdx];
+      if (!hl) return;
+      openA4PdfViewer({
+        type: "highlight",
+        title: `Highlight — ${hl.title}`,
+        orientation: "portrait",
+        showLineFilter: false,
+        showPhotosToggle: true,
+        includePhotos: true,
+        getFileName: () => a4SafeFileName(`Highlight_${hl.title}_${shift.name}`),
+        driveSaveFn: () => saveHighlightPdfToDrive(hlIdx),
+        renderBodyFn: ({ includePhotos }) => buildHighlightA4Body(hlIdx, includePhotos)
+      });
     }
 
     async function saveHighlightPdfToDrive(hlIdx) {
@@ -4684,6 +4864,17 @@
       document.getElementById("l3HubPhotosSummary").textContent = `${(sh.photos||[]).length} photo(s)`;
       document.getElementById("l3HubRejSummary").textContent = `${(sh.rejections||[]).length} lot(s) rejected`;
       document.getElementById("l3HubHlSummary").textContent = `${(sh.highlights||[]).length} highlight(s)`;
+      const l3PdfEl = document.getElementById("l3HubPdfSummary");
+      if (l3PdfEl) {
+        const rCnt = (sh.rejections || []).length;
+        const hCnt = (sh.highlights || []).length;
+        const pCnt = (sh.photos || []).length +
+          (sh.rejections || []).reduce((acc, r) => acc + (r.photos || []).length, 0) +
+          (sh.highlights || []).reduce((acc, h) => acc + (h.photos || []).length, 0);
+        l3PdfEl.textContent = (rCnt || hCnt || pCnt)
+          ? `${rCnt} Rejection • ${hCnt} Highlight • ${pCnt} photo(s)`
+          : "View, download & share A4 shift report";
+      }
     }
 
     // ---- L3 Photos ----
@@ -4911,9 +5102,7 @@
       }
     }
 
-    function buildL3RejReportHtml() {
-      const wo = getActiveL3Wo();
-      const sh = getActiveL3Shift();
+    function buildL3RejTableAndPhotosHtml(wo, sh, includePhotos = true) {
       const list = sh.rejections || [];
       let totalBags = 0, totalKg = 0;
 
@@ -4924,58 +5113,95 @@
         totalKg += k;
         return `<tr>
           <td>${i + 1}</td>
-          <td>${r.product || ''}</td>
-          <td><b>${r.lotNo || ''}</b></td>
-          <td>${r.bags || ''}</td>
-          <td>${r.totalWeightKg ? r.totalWeightKg + ' kg' : ''}</td>
-          <td>${r.reason || ''}</td>
+          <td class="left">${a4Esc(r.product || "")}</td>
+          <td><b>${a4Esc(r.lotNo || "")}</b></td>
+          <td>${a4Esc(r.bags || "")}</td>
+          <td>${r.bagWeightKg ? a4Esc(r.bagWeightKg) + " kg" : ""}</td>
+          <td>${r.totalWeightKg ? a4Esc(r.totalWeightKg) + " kg" : ""}</td>
+          <td class="left">${a4Esc(r.reason || "")}</td>
         </tr>`;
       }).join("");
 
-      const photoBlocks = list.map(r => {
-        const imgs = (r.photos || []).map(p => {
-          const src = imgCacheMem[p.id] || p.thumb || "";
-          return src ? `<img src="${src}" style="width:170px; height:auto; margin:4px; border:1px solid #ccc; border-radius:4px;" />` : "";
+      let photoHtml = "";
+      if (includePhotos) {
+        const photoBlocks = list.map(r => {
+          const cards = (r.photos || []).map((p, idx) => {
+            const src = a4ResolvePhotoSrc(p, false);
+            return src ? `<div class="a4-photo-item"><img src="${src}" alt="Rejection photo ${idx + 1}" /></div>` : "";
+          }).filter(Boolean).join("");
+          return cards
+            ? `<div class="a4-photo-group"><div class="a4-photo-label">Lot: ${a4Esc(r.lotNo || "N/A")}${r.reason ? " — " + a4Esc(r.reason) : ""}</div><div class="a4-photo-grid">${cards}</div></div>`
+            : "";
         }).filter(Boolean).join("");
-        return imgs ? `<div style="margin-top:10px;"><b>Lot: ${r.lotNo || 'N/A'}</b> (${r.reason || ''})<br/>${imgs}</div>` : "";
-      }).filter(Boolean).join("");
+        if (photoBlocks) {
+          photoHtml = `<div class="a4-sec-title purple">Rejection Photos</div>${photoBlocks}`;
+        }
+      }
 
-      return `<!DOCTYPE html>
-<html><head><meta charset="UTF-8" /><title>Rejection Report - ${wo.orderNo}</title>
-<style>
-  body { font-family: Arial, sans-serif; color:#111; margin:0; padding:12px; }
-  h2 { margin:0 0 4px; text-align:center; font-size:16px; }
-  .meta { text-align:center; font-size:12px; margin-bottom:12px; color:#444; }
-  table { width:100%; border-collapse:collapse; font-size:12px; }
-  th, td { border:1px solid #333; padding:6px; text-align:center; }
-  th { background:#f1f5f9; }
-</style></head><body>
-  <h2>LINE 3 REJECTION REPORT (${wo.type.toUpperCase()})</h2>
-  <div class="meta">W/O: <b>${wo.orderNo}</b> &nbsp;|&nbsp; Shift: <b>${sh.name}</b></div>
-  <table>
-    <thead><tr><th>#</th><th>Product</th><th>Lot No.</th><th>No. of Bags</th><th>Weight (kg)</th><th>Reason</th></tr></thead>
-    <tbody>
-      ${rows || '<tr><td colspan="6">No rejections logged</td></tr>'}
-      <tr style="font-weight:bold; background:#f8fafc;">
-        <td colspan="3" style="text-align:right;">TOTAL:</td>
-        <td>${totalBags}</td>
-        <td>${cleanNum(totalKg)} kg</td>
-        <td></td>
-      </tr>
-    </tbody>
-  </table>
-  ${photoBlocks ? `<h3 style="margin-top:16px; font-size:14px;">Rejection Photos</h3>${photoBlocks}` : ''}
-</body></html>`;
+      return `
+        <table class="a4-table">
+          <thead>
+            <tr>
+              <th style="width:32px;">#</th>
+              <th>Product</th>
+              <th>Lot No.</th>
+              <th style="width:62px;">Bags</th>
+              <th style="width:66px;">kg/Bag</th>
+              <th style="width:86px;">Total Wt</th>
+              <th>Reason</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${rows || `<tr><td colspan="7" class="a4-empty">No rejections logged for this shift.</td></tr>`}
+            <tr style="font-weight:800; background:#f8fafc;">
+              <td colspan="3" style="text-align:right;">TOTAL:</td>
+              <td>${totalBags}</td>
+              <td>—</td>
+              <td>${cleanNum(totalKg)} kg</td>
+              <td></td>
+            </tr>
+          </tbody>
+        </table>
+        ${photoHtml}
+      `;
+    }
+
+    function buildL3RejA4Body(includePhotos = true) {
+      const wo = getActiveL3Wo();
+      const sh = getActiveL3Shift();
+      const meta = `W/O: <b>${a4Esc(wo.orderNo)}</b>${wo.product ? ` &nbsp;|&nbsp; Product: <b>${a4Esc(wo.product)}</b>` : ""} &nbsp;|&nbsp; Shift: <b>${a4Esc(sh.name)}</b>`;
+      const badges = `<span class="a4-doc-pill">${a4Esc("Line 3 • " + (wo.type || "Rebag"))}</span><span class="a4-doc-pill off">${(sh.rejections || []).length} lot(s)</span>`;
+      const header = buildA4DocHeaderHtml(
+        `LINE 3 REJECTION REPORT (${String(wo.type || "REBAG").toUpperCase()})`,
+        meta,
+        badges
+      );
+      return `${header}<div class="a4-sec-title purple">Rejections Summary</div>${buildL3RejTableAndPhotosHtml(wo, sh, includePhotos)}${buildA4DocFooterHtml(`ANBROS • Line 3 Rejection Report (${wo.orderNo})`)}`;
+    }
+
+    function buildL3RejReportHtml() {
+      const wo = getActiveL3Wo();
+      return buildA4StandaloneHtml(buildL3RejA4Body(true), `Line 3 Rejection Report - ${wo.orderNo}`, "portrait");
     }
 
     function openL3RejPdfPreview() {
-      document.getElementById("l3RejPdfContent").innerHTML = buildL3RejReportHtml();
-      history.pushState({ modal: "l3RejPdf" }, "");
-      document.getElementById("l3RejPdfModal").classList.remove("hidden");
+      const wo = getActiveL3Wo();
+      const sh = getActiveL3Shift();
+      openA4PdfViewer({
+        type: "l3-rej",
+        title: `Line 3 Rejection — ${wo.orderNo}`,
+        orientation: "portrait",
+        showLineFilter: false,
+        showPhotosToggle: true,
+        includePhotos: true,
+        getFileName: () => a4SafeFileName(`Line3_Rejection_${wo.orderNo}_${sh.name}`),
+        driveSaveFn: () => saveL3RejPdfToDrive(),
+        renderBodyFn: ({ includePhotos }) => buildL3RejA4Body(includePhotos)
+      });
     }
 
     function closeL3RejPdfPreview() {
-      if (!document.getElementById("l3RejPdfModal").classList.contains("hidden")) history.back();
+      closeA4PdfModal();
     }
 
     function printL3RejReport() {
@@ -5135,30 +5361,60 @@
       }
     }
 
-    function buildL3HlPdfHtml(hlIdx) {
+    function buildL3HlA4Body(hlIdx, includePhotos = true) {
       const wo = getActiveL3Wo();
       const sh = getActiveL3Shift();
       const hl = sh.highlights[hlIdx];
+      if (!hl) return `<div class="a4-empty">Highlight not found.</div>`;
+      const meta = `W/O: <b>${a4Esc(wo.orderNo)}</b> (${a4Esc(wo.type)}) &nbsp;|&nbsp; Shift: <b>${a4Esc(sh.name)}</b>`;
+      const badges = [
+        `<span class="a4-doc-pill">${a4Esc("Line 3 • " + (wo.type || "Rebag"))}</span>`,
+        hl.time && hl.time.trim() ? `<span class="a4-doc-pill off">Time: ${a4Esc(hl.time.trim())}</span>` : ""
+      ].filter(Boolean).join("");
+      const header = buildA4DocHeaderHtml(`LINE 3 HIGHLIGHT: ${hl.title || "Incident"}`, meta, badges);
+
       let sec = "";
-      if (hl.time && hl.time.trim()) sec += `<p><b>Time:</b> ${hl.time}</p>`;
-      if (hl.summary && hl.summary.trim()) sec += `<h3>Incident Summary</h3><p>${hl.summary.replace(/\n/g, "<br/>")}</p>`;
-      if (hl.resolution && hl.resolution.trim()) sec += `<h3>How It Was Solved</h3><p>${hl.resolution.replace(/\n/g, "<br/>")}</p>`;
-      const imgs = (hl.photos || []).map(p => {
-        const src = imgCacheMem[p.id] || p.thumb || "";
-        return src ? `<img src="${src}" style="width:220px; height:auto; margin:6px; border:1px solid #ccc; border-radius:6px;" />` : "";
-      }).filter(Boolean).join("");
-      if (imgs) sec += `<h3>Photos</h3><div>${imgs}</div>`;
-      return `<!DOCTYPE html><html><head><meta charset="UTF-8"/><title>${hl.title}</title>
-        <style>body{font-family:Arial,sans-serif;padding:18px;color:#111;} h2{margin:0 0 4px;color:#b91c1c;} h3{margin:14px 0 4px;font-size:14px;border-bottom:1px solid #ddd;} p{margin:4px 0;font-size:13px;}</style>
-        </head><body><h2>LINE 3 HIGHLIGHT: ${hl.title}</h2><p style="color:#555;"><b>W/O:</b> ${wo.orderNo} (${wo.type}) | <b>Shift:</b> ${sh.name}</p>${sec}</body></html>`;
+      if (hl.summary && hl.summary.trim()) {
+        sec += `<div class="a4-sec-title red">Incident Summary</div><div class="a4-note-box">${a4Nl2br(hl.summary)}</div>`;
+      }
+      if (hl.resolution && hl.resolution.trim()) {
+        sec += `<div class="a4-sec-title green">How It Was Solved / Action Taken</div><div class="a4-note-box">${a4Nl2br(hl.resolution)}</div>`;
+      }
+      if (!sec) sec += `<div class="a4-empty">No summary or resolution entered yet.</div>`;
+
+      if (includePhotos) {
+        const cards = (hl.photos || []).map((p, i) => {
+          const src = a4ResolvePhotoSrc(p, false);
+          return src ? `<div class="a4-photo-item"><img src="${src}" alt="Highlight photo ${i + 1}" /></div>` : "";
+        }).filter(Boolean).join("");
+        if (cards) {
+          sec += `<div class="a4-sec-title">Incident Photos (${(hl.photos || []).length})</div><div class="a4-photo-grid">${cards}</div>`;
+        }
+      }
+      return `${header}${sec}${buildA4DocFooterHtml(`ANBROS • Line 3 Highlight (${wo.orderNo})`)}`;
+    }
+
+    function buildL3HlPdfHtml(hlIdx) {
+      const hl = getActiveL3Shift().highlights[hlIdx];
+      return buildA4StandaloneHtml(buildL3HlA4Body(hlIdx, true), `Line 3 Highlight - ${hl ? hl.title : "Report"}`, "portrait");
     }
 
     function printL3HlPdf(hlIdx) {
-      const win = window.open("", "_blank");
-      if (!win) return showToast("Allow popups to print PDF");
-      win.document.write(buildL3HlPdfHtml(hlIdx));
-      win.document.close(); win.focus();
-      setTimeout(() => win.print(), 300);
+      const wo = getActiveL3Wo();
+      const sh = getActiveL3Shift();
+      const hl = sh.highlights[hlIdx];
+      if (!hl) return;
+      openA4PdfViewer({
+        type: "l3-hl",
+        title: `Line 3 Highlight — ${hl.title}`,
+        orientation: "portrait",
+        showLineFilter: false,
+        showPhotosToggle: true,
+        includePhotos: true,
+        getFileName: () => a4SafeFileName(`Line3_Highlight_${wo.orderNo}_${hl.title}_${sh.name}`),
+        driveSaveFn: () => saveL3HlPdfToDrive(hlIdx),
+        renderBodyFn: ({ includePhotos }) => buildL3HlA4Body(hlIdx, includePhotos)
+      });
     }
 
     async function saveL3HlPdfToDrive(hlIdx) {
@@ -5176,6 +5432,712 @@
         const json = await res.json();
         showToast(json.status === "ok" ? "✓ Highlight PDF saved!" : ("Error: " + json.message));
       } catch (err) { showToast("Failed to save Highlight PDF"); }
+    }
+
+    // ==================== SHIFT PDF SUMMARY REPORTS (ALL LINES) ====================
+    function openShiftPdfSummary() {
+      const s = getActiveShift();
+      if (!s) return showToast("No active shift selected");
+      ensureShiftStruct(s);
+      openA4PdfViewer({
+        type: "main-summary",
+        title: `Shift PDF Summary — ${s.name}`,
+        orientation: "portrait",
+        showLineFilter: true,
+        showPhotosToggle: true,
+        lineFilter: "all",
+        includePhotos: true,
+        getFileName: (ctx) => {
+          const suffix = ctx.lineFilter === "line1" ? "_Line1" : (ctx.lineFilter === "line2" ? "_Line2" : "_AllLines");
+          return a4SafeFileName(`Shift_Summary_${s.name}${suffix}`);
+        },
+        driveSaveFn: null,
+        renderBodyFn: ({ lineFilter, includePhotos }) => buildMainShiftSummaryBody(lineFilter, includePhotos)
+      });
+    }
+
+    function buildMainShiftSummaryBody(lineFilter = "all", includePhotos = true) {
+      const s = getActiveShift();
+      ensureShiftStruct(s);
+      const showL1 = lineFilter === "all" || lineFilter === "line1";
+      const showL2 = lineFilter === "all" || lineFilter === "line2";
+      const filterLabel = lineFilter === "line1" ? "Line 1 Only" : (lineFilter === "line2" ? "Line 2 Only" : "All Lines (Line 1 & Line 2)");
+
+      const badges = [];
+      if (showL1) badges.push(`<span class="a4-doc-pill ${s.line1Active ? "ok" : "off"}">Line 1: ${s.line1Active ? "Active" : "No Prod"}</span>`);
+      if (showL2) badges.push(`<span class="a4-doc-pill ${s.line2Active ? "ok" : "off"}">Line 2: ${s.line2Active ? "Active" : "No Prod"}</span>`);
+      if (s.done) badges.push(`<span class="a4-doc-pill ok">✓ Shift Done</span>`);
+
+      const header = buildA4DocHeaderHtml(
+        "SHIFT PRODUCTION & QC SUMMARY REPORT",
+        `Shift: <b>${a4Esc(s.name)}</b> &nbsp;|&nbsp; Scope: <b>${a4Esc(filterLabel)}</b>`,
+        badges.join("")
+      );
+
+      // 1. Work Orders Summary
+      const woRows = [];
+      const addLineWoRows = (lineKey, lineLabel, isActive) => {
+        if (!isActive) {
+          woRows.push(`<tr><td><b>${lineLabel}</b></td><td colspan="8" style="color:#64748b; font-style:italic;">No Production</td></tr>`);
+          return;
+        }
+        const filled = (s[lineKey] || []).filter(w =>
+          (w.orderNo || "").trim() || (w.product || "").trim() || (w.customer || "").trim() || (w.lotPrefix || "").trim()
+        );
+        if (!filled.length) {
+          woRows.push(`<tr><td><b>${lineLabel}</b></td><td colspan="8" style="color:#64748b; font-style:italic;">No work orders entered</td></tr>`);
+          return;
+        }
+        filled.forEach(w => {
+          let modeStr = w.mode === "cont" ? "Cont." : "New";
+          if (w.mode === "cont" && w.remainingMT) modeStr += ` (Rem: ${w.remainingMT} MT)`;
+          if (w.sharedWo) modeStr += " • Shared";
+          woRows.push(`
+            <tr>
+              <td><b>${lineLabel}</b></td>
+              <td><b>${a4Esc(w.orderNo || "—")}</b></td>
+              <td class="left">${a4Esc(w.customer || "—")}</td>
+              <td>${a4Esc(w.lotPrefix || "—")}</td>
+              <td class="left">${a4Esc(w.product || "—")}</td>
+              <td>${a4Esc(w.origin || "—")}</td>
+              <td>${w.totalQtyMT ? a4Esc(w.totalQtyMT) + " MT" : "—"}</td>
+              <td>${a4Esc(modeStr)}</td>
+              <td>${w.showStartBatch && w.startBatch ? a4Esc(w.startBatch) : "—"}</td>
+            </tr>
+          `);
+        });
+      };
+      if (showL1) addLineWoRows("line1", "Line 1", s.line1Active);
+      if (showL2) addLineWoRows("line2", "Line 2", s.line2Active);
+
+      const woSec = `
+        <div class="a4-sec-title">1. Work Orders Summary</div>
+        <table class="a4-table">
+          <thead>
+            <tr>
+              <th style="width:48px;">Line</th>
+              <th>W/O No.</th>
+              <th>Customer</th>
+              <th>Lot Prefix</th>
+              <th>Product</th>
+              <th>Origin</th>
+              <th style="width:64px;">Total Qty</th>
+              <th>Mode / Balance</th>
+              <th style="width:62px;">Start Batch</th>
+            </tr>
+          </thead>
+          <tbody>${woRows.join("")}</tbody>
+        </table>
+      `;
+
+      // 2. Metal Detector (CCP2) Verification Logs
+      let mdBlocks = "";
+      const addMdBlock = (lineName, isActive) => {
+        const lineRows = (s.mdLogs || []).filter(l => l.lineName === lineName);
+        const remKey = lineName === "Line 1" ? "line1" : "line2";
+        const rem = ((s.mdRemarks && s.mdRemarks[remKey]) || "").trim();
+        if (!isActive && !lineRows.length && !rem) {
+          mdBlocks += `<div class="a4-photo-label" style="margin-top:6px;">${lineName} — <span style="font-weight:400; color:#64748b; font-style:italic;">No Production</span></div>`;
+          return;
+        }
+        mdBlocks += `<div class="a4-photo-label" style="margin-top:8px;">${lineName} — Metal Detector Log (${lineRows.length} test${lineRows.length === 1 ? "" : "s"})</div>`;
+        mdBlocks += buildMdTableHtml(lineName, true);
+      };
+      if (showL1) addMdBlock("Line 1", s.line1Active);
+      if (showL2) addMdBlock("Line 2", s.line2Active);
+
+      const mdSec = `
+        <div class="a4-sec-title green">2. Metal Detector (CCP2) Verification Logs</div>
+        ${mdBlocks}
+      `;
+
+      // 3. Highlights / Incidents
+      const matchedHighlights = (s.highlights || []).filter(hl => {
+        if (lineFilter === "all") return true;
+        const ln = String(hl.line || "").toLowerCase();
+        if (!ln || ln.includes("both") || ln.includes("all")) return true;
+        if (lineFilter === "line1") return ln.includes("1") || !ln.includes("2");
+        if (lineFilter === "line2") return ln.includes("2") || !ln.includes("1");
+        return true;
+      });
+
+      let hlCards = "";
+      if (!matchedHighlights.length) {
+        hlCards = `<div class="a4-empty">Nil — No highlights or major incidents recorded.</div>`;
+      } else {
+        hlCards = matchedHighlights.map(hl => {
+          const metaBits = [];
+          if (hl.time && hl.time.trim()) metaBits.push(`<b>Time:</b> ${a4Esc(hl.time.trim())}`);
+          if (hl.line && hl.line.trim()) metaBits.push(`<b>Line:</b> ${a4Esc(hl.line.trim())}`);
+          let hlPhotosHtml = "";
+          if (includePhotos && (hl.photos || []).length) {
+            const cards = hl.photos.map((p, i) => {
+              const src = a4ResolvePhotoSrc(p, false);
+              return src ? `<div class="a4-photo-item"><img src="${src}" alt="Highlight photo ${i + 1}" /></div>` : "";
+            }).filter(Boolean).join("");
+            if (cards) hlPhotosHtml = `<div class="a4-photo-grid" style="margin-top:7px;">${cards}</div>`;
+          }
+          return `
+            <div class="a4-hl-card">
+              <div class="a4-hl-title">⚠️ ${a4Esc(hl.title || "Incident")}</div>
+              ${metaBits.length ? `<div style="font-size:11px; color:#475569; margin-bottom:5px;">${metaBits.join(" &nbsp;|&nbsp; ")}</div>` : ""}
+              ${hl.summary && hl.summary.trim() ? `<div style="margin-bottom:4px;"><b>Summary:</b> ${a4Nl2br(hl.summary)}</div>` : ""}
+              ${hl.resolution && hl.resolution.trim() ? `<div><b>Resolution / Action Taken:</b> ${a4Nl2br(hl.resolution)}</div>` : ""}
+              ${hlPhotosHtml}
+            </div>
+          `;
+        }).join("");
+      }
+
+      const hlSec = `
+        <div class="a4-sec-title red">3. Highlights / Incidents (${matchedHighlights.length})</div>
+        ${hlCards}
+      `;
+
+      // 4. Shift Pictures (Sifter Mesh & FG Pictures) — shown when includePhotos is enabled
+      let picsSec = "";
+      if (includePhotos) {
+        const picGroups = [];
+        const addPhotoGroup = (label, list, isFg = false) => {
+          const cards = (list || []).map((p, i) => {
+            const src = a4ResolvePhotoSrc(p, isFg);
+            return src ? `<div class="a4-photo-item"><img src="${src}" alt="${a4Esc(label)} ${i + 1}" /></div>` : "";
+          }).filter(Boolean).join("");
+          if (cards) {
+            picGroups.push(`<div class="a4-photo-group"><div class="a4-photo-label">${a4Esc(label)} (${list.length})</div><div class="a4-photo-grid">${cards}</div></div>`);
+          }
+        };
+
+        if (showL1) addPhotoGroup("Line 1 — Sifter Mesh Photos", s.sifterMesh.line1, false);
+        if (showL2) addPhotoGroup("Line 2 — Sifter Mesh Photos", s.sifterMesh.line2, false);
+
+        const addFgForLine = (lineKey, lineLabel, isActive) => {
+          if (!isActive) return;
+          (s[lineKey] || []).forEach((w, idx) => {
+            if ((w.fgPhotos || []).length) {
+              const woLbl = (w.orderNo || "").trim() || `WO #${idx + 1}`;
+              addPhotoGroup(`${lineLabel} — FG Pictures (W/O: ${woLbl})`, w.fgPhotos, true);
+            }
+          });
+        };
+        if (showL1) addFgForLine("line1", "Line 1", s.line1Active);
+        if (showL2) addFgForLine("line2", "Line 2", s.line2Active);
+
+        picsSec = `
+          <div class="a4-sec-title">4. Shift Pictures (Sifter Mesh &amp; FG)</div>
+          ${picGroups.length ? picGroups.join("") : `<div class="a4-empty">No Sifter Mesh or FG pictures attached for this selection.</div>`}
+        `;
+      }
+
+      return `${header}${woSec}${mdSec}${hlSec}${picsSec}${buildA4DocFooterHtml(`ANBROS • Shift PDF Summary (${s.name})`)}`;
+    }
+
+    function openL3ShiftPdfSummary() {
+      const wo = getActiveL3Wo();
+      const sh = getActiveL3Shift();
+      if (!wo || !sh) return showToast("No active Line 3 shift selected");
+      openA4PdfViewer({
+        type: "l3-summary",
+        title: `Line 3 Shift Summary — ${wo.orderNo}`,
+        orientation: "portrait",
+        showLineFilter: false,
+        showPhotosToggle: true,
+        includePhotos: true,
+        getFileName: () => a4SafeFileName(`Line3_Shift_Summary_${wo.orderNo}_${sh.name}`),
+        driveSaveFn: null,
+        renderBodyFn: ({ includePhotos }) => buildL3ShiftSummaryBody(includePhotos)
+      });
+    }
+
+    function buildL3ShiftSummaryBody(includePhotos = true) {
+      const wo = getActiveL3Wo();
+      const sh = getActiveL3Shift();
+      const meta = `W/O: <b>${a4Esc(wo.orderNo)}</b>${wo.product ? ` &nbsp;|&nbsp; Product: <b>${a4Esc(wo.product)}</b>` : ""} &nbsp;|&nbsp; Shift: <b>${a4Esc(sh.name)}</b>`;
+      const badges = [
+        `<span class="a4-doc-pill">${a4Esc("Line 3 • " + (wo.type || "Rebag"))}</span>`,
+        sh.done ? `<span class="a4-doc-pill ok">✓ Shift Done</span>` : ""
+      ].filter(Boolean).join("");
+
+      const header = buildA4DocHeaderHtml(
+        `LINE 3 SHIFT SUMMARY REPORT (${String(wo.type || "REBAG").toUpperCase()})`,
+        meta,
+        badges
+      );
+
+      // 1. Rejections Summary + Rejection Photos
+      const rejSec = `
+        <div class="a4-sec-title purple">1. Rejections Summary (${(sh.rejections || []).length} lot${(sh.rejections || []).length === 1 ? "" : "s"})</div>
+        ${buildL3RejTableAndPhotosHtml(wo, sh, includePhotos)}
+      `;
+
+      // 2. Highlights / Incidents
+      const hlList = sh.highlights || [];
+      let hlCards = "";
+      if (!hlList.length) {
+        hlCards = `<div class="a4-empty">Nil — No highlights or incidents recorded.</div>`;
+      } else {
+        hlCards = hlList.map(hl => {
+          let hlPhotosHtml = "";
+          if (includePhotos && (hl.photos || []).length) {
+            const cards = hl.photos.map((p, i) => {
+              const src = a4ResolvePhotoSrc(p, false);
+              return src ? `<div class="a4-photo-item"><img src="${src}" alt="Highlight photo ${i + 1}" /></div>` : "";
+            }).filter(Boolean).join("");
+            if (cards) hlPhotosHtml = `<div class="a4-photo-grid" style="margin-top:7px;">${cards}</div>`;
+          }
+          return `
+            <div class="a4-hl-card">
+              <div class="a4-hl-title">⚠️ ${a4Esc(hl.title || "Incident")}</div>
+              ${hl.time && hl.time.trim() ? `<div style="font-size:11px; color:#475569; margin-bottom:5px;"><b>Time:</b> ${a4Esc(hl.time.trim())}</div>` : ""}
+              ${hl.summary && hl.summary.trim() ? `<div style="margin-bottom:4px;"><b>Summary:</b> ${a4Nl2br(hl.summary)}</div>` : ""}
+              ${hl.resolution && hl.resolution.trim() ? `<div><b>Resolution / Action Taken:</b> ${a4Nl2br(hl.resolution)}</div>` : ""}
+              ${hlPhotosHtml}
+            </div>
+          `;
+        }).join("");
+      }
+
+      const hlSec = `
+        <div class="a4-sec-title red">2. Highlights / Incidents (${hlList.length})</div>
+        ${hlCards}
+      `;
+
+      // 3. Shift Photos
+      let shiftPicsSec = "";
+      if (includePhotos) {
+        const cards = (sh.photos || []).map((p, i) => {
+          const src = a4ResolvePhotoSrc(p, false);
+          return src ? `<div class="a4-photo-item"><img src="${src}" alt="Shift photo ${i + 1}" /></div>` : "";
+        }).filter(Boolean).join("");
+        shiftPicsSec = `
+          <div class="a4-sec-title">3. Shift Photos (${(sh.photos || []).length})</div>
+          ${cards ? `<div class="a4-photo-grid">${cards}</div>` : `<div class="a4-empty">No shift photos attached.</div>`}
+        `;
+      }
+
+      return `${header}${rejSec}${hlSec}${shiftPicsSec}${buildA4DocFooterHtml(`ANBROS • Line 3 Shift Summary (${wo.orderNo} • ${sh.name})`)}`;
+    }
+
+    // ==================== UNIFIED A4 PDF VIEWER & EXPORT ENGINE ====================
+    let a4Ctx = null;
+    let a4Zoom = 1;
+    let a4PaperResizeObserver = null;
+    let a4TouchInitDone = false;
+
+    function a4Esc(str) {
+      return String(str == null ? "" : str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function a4Nl2br(str) {
+      return a4Esc(str).replace(/\n/g, "<br/>");
+    }
+
+    function a4SafeFileName(base) {
+      const clean = String(base || "Shift_Report")
+        .replace(/[\\/:*?"<>|]+/g, "_")
+        .replace(/\s+/g, "_")
+        .replace(/_+/g, "_")
+        .replace(/^_|_$/g, "");
+      return (clean || "Shift_Report") + ".pdf";
+    }
+
+    function a4ResolvePhotoSrc(p, isFg = false) {
+      if (!p) return "";
+      if (isFg && imgCacheMem["fg_hd_" + p.id]) return imgCacheMem["fg_hd_" + p.id];
+      if (imgCacheMem[p.id]) return imgCacheMem[p.id];
+      if (p.thumb) return p.thumb;
+      if (p.fileId) return `https://drive.google.com/thumbnail?id=${p.fileId}&sz=w1000`;
+      return "";
+    }
+
+    function a4GeneratedTimestamp() {
+      const d = new Date();
+      const pad = n => String(n).padStart(2, "0");
+      return `${pad(d.getDate())}.${pad(d.getMonth() + 1)}.${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    }
+
+    function buildA4DocHeaderHtml(title, metaHtml, badgesHtml = "") {
+      const logoSrc = (typeof QC_COMPANY_LOGO_DATA_URL !== "undefined" && QC_COMPANY_LOGO_DATA_URL) ? QC_COMPANY_LOGO_DATA_URL : "";
+      return `
+        <div class="a4-doc-header">
+          ${logoSrc ? `<img class="a4-doc-logo" src="${logoSrc}" alt="ANBROS" />` : `<div style="font-weight:900; font-size:18px; color:#1e293b;">ANBROS</div>`}
+          <div class="a4-doc-title-wrap">
+            <h1 class="a4-doc-title">${a4Esc(title)}</h1>
+            <div class="a4-doc-meta">${metaHtml}</div>
+            ${badgesHtml ? `<div class="a4-doc-badges">${badgesHtml}</div>` : ""}
+          </div>
+        </div>
+      `;
+    }
+
+    function buildA4DocFooterHtml(leftLabel = "ANBROS • Work Order & QC Log") {
+      return `
+        <div class="a4-footer">
+          <span>${a4Esc(leftLabel)}</span>
+          <span>Generated: ${a4GeneratedTimestamp()}</span>
+        </div>
+      `;
+    }
+
+    function buildA4StandaloneHtml(innerDocHtml, docTitle, orientation = "portrait") {
+      const orient = orientation === "landscape" ? "landscape" : "portrait";
+      return `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>${a4Esc(docTitle || "A4 Report")}</title>
+<style>
+  @page { size: A4 ${orient}; margin: 10mm; }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 0; background: #ffffff; color: #0f172a; font-family: Arial, "Segoe UI", Roboto, sans-serif; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .a4-doc { color: #0f172a; font-family: Arial, "Segoe UI", sans-serif; font-size: 12px; line-height: 1.45; }
+  .a4-doc-header { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding-bottom: 12px; margin-bottom: 14px; border-bottom: 2.5px solid #1e293b; }
+  .a4-doc-logo { height: 52px; width: auto; display: block; object-fit: contain; }
+  .a4-doc-title-wrap { flex: 1; text-align: right; }
+  .a4-doc-title { margin: 0; font-size: 17px; font-weight: 800; color: #0f172a; letter-spacing: 0.2px; }
+  .a4-doc-meta { margin-top: 4px; font-size: 11.5px; color: #475569; }
+  .a4-doc-meta b { color: #0f172a; }
+  .a4-doc-badges { display: flex; gap: 6px; justify-content: flex-end; flex-wrap: wrap; margin-top: 5px; }
+  .a4-doc-pill { display: inline-block; padding: 2px 8px; border-radius: 99px; font-size: 10.5px; font-weight: 700; background: #e0e7ff; color: #3730a3; border: 1px solid #c7d2fe; }
+  .a4-doc-pill.ok { background: #dcfce7; color: #166534; border-color: #bbf7d0; }
+  .a4-doc-pill.off { background: #f1f5f9; color: #64748b; border-color: #cbd5e1; }
+  .a4-sec-title { margin: 16px 0 7px; padding: 5px 10px; background: #f1f5f9; border-left: 4px solid #4f46e5; font-size: 12.5px; font-weight: 800; color: #0f172a; text-transform: uppercase; letter-spacing: 0.3px; page-break-after: avoid; break-after: avoid; }
+  .a4-sec-title.red { border-left-color: #dc2626; background: #fef2f2; color: #991b1b; }
+  .a4-sec-title.green { border-left-color: #059669; background: #ecfdf5; color: #065f46; }
+  .a4-sec-title.purple { border-left-color: #9333ea; background: #faf5ff; color: #6b21a8; }
+  .a4-table { width: 100%; border-collapse: collapse; font-size: 11px; margin-bottom: 10px; }
+  .a4-table th, .a4-table td { border: 1px solid #334155; padding: 5px 6px; text-align: center; vertical-align: middle; }
+  .a4-table th { background: #f8fafc; font-weight: 700; color: #0f172a; }
+  .a4-table tr { page-break-inside: avoid; break-inside: avoid; }
+  .a4-table td.left { text-align: left; }
+  .md-table { width: 100%; border-collapse: collapse; font-size: 10.5px; background: #fff; margin-bottom: 8px; }
+  .md-table th, .md-table td { border: 1px solid #334155; padding: 5px 3px; text-align: center; vertical-align: middle; }
+  .md-table th { background: #f8fafc; font-weight: 700; color: #0f172a; }
+  .md-note-cell { text-align: left !important; font-size: 9.8px; line-height: 1.35; font-weight: normal; padding: 5px 7px !important; }
+  .md-tick { color: #16a34a; font-weight: 900; font-size: 13px; }
+  .a4-note-box { margin-top: 6px; margin-bottom: 10px; padding: 7px 10px; border: 1px solid #cbd5e1; background: #f8fafc; border-radius: 6px; font-size: 11.5px; page-break-inside: avoid; break-inside: avoid; }
+  .a4-hl-card { border: 1px solid #fecaca; background: #fff; border-left: 4px solid #dc2626; border-radius: 6px; padding: 9px 11px; margin-bottom: 9px; page-break-inside: avoid; break-inside: avoid; }
+  .a4-hl-title { font-size: 12.5px; font-weight: 800; color: #b91c1c; margin-bottom: 4px; }
+  .a4-photo-group { margin-bottom: 10px; page-break-inside: avoid; break-inside: avoid; }
+  .a4-photo-label { font-size: 11.5px; font-weight: 700; color: #1e293b; margin-bottom: 5px; }
+  .a4-photo-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .a4-photo-item { border: 1px solid #cbd5e1; border-radius: 6px; overflow: hidden; background: #f8fafc; padding: 3px; text-align: center; page-break-inside: avoid; break-inside: avoid; }
+  .a4-photo-item img { width: 100%; height: 150px; object-fit: cover; display: block; border-radius: 4px; }
+  .a4-empty { color: #64748b; font-style: italic; font-size: 11.5px; padding: 6px 2px; }
+  .a4-footer { margin-top: 18px; padding-top: 8px; border-top: 1px solid #cbd5e1; display: flex; justify-content: space-between; font-size: 10px; color: #64748b; }
+</style>
+</head>
+<body>
+  <div class="a4-doc">${innerDocHtml}</div>
+</body>
+</html>`;
+    }
+
+    function openA4PdfViewer(cfg) {
+      a4Ctx = {
+        type: cfg.type || "report",
+        title: cfg.title || "A4 PDF Report",
+        getFileName: typeof cfg.getFileName === "function" ? cfg.getFileName : () => a4SafeFileName(cfg.fileName || cfg.title),
+        orientation: cfg.orientation === "landscape" ? "landscape" : "portrait",
+        showLineFilter: !!cfg.showLineFilter,
+        showPhotosToggle: cfg.showPhotosToggle !== false,
+        lineFilter: cfg.lineFilter || "all",
+        includePhotos: cfg.includePhotos !== false,
+        driveSaveFn: typeof cfg.driveSaveFn === "function" ? cfg.driveSaveFn : null,
+        renderBodyFn: cfg.renderBodyFn,
+        currentBodyHtml: ""
+      };
+
+      const modal = document.getElementById("a4PdfModal");
+      document.getElementById("a4ModalTitle").textContent = a4Ctx.title;
+
+      const filterGroup = document.getElementById("a4LineFilterGroup");
+      filterGroup.classList.toggle("hidden", !a4Ctx.showLineFilter);
+      filterGroup.querySelectorAll(".a4-filter-pill").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.line === a4Ctx.lineFilter);
+      });
+
+      const photosWrap = document.getElementById("a4PhotosToggleWrap");
+      photosWrap.classList.toggle("hidden", !a4Ctx.showPhotosToggle);
+      const photosChk = document.getElementById("a4IncludePhotos");
+      photosChk.checked = a4Ctx.includePhotos;
+      photosChk.disabled = false;
+
+      document.getElementById("a4OrientTag").textContent = a4Ctx.orientation === "landscape" ? "A4 Landscape" : "A4 Portrait";
+
+      const driveBtn = document.getElementById("a4BtnDrive");
+      driveBtn.classList.toggle("hidden", !a4Ctx.driveSaveFn);
+
+      const paper = document.getElementById("a4Paper");
+      paper.className = `a4-paper ${a4Ctx.orientation}`;
+
+      const wasHidden = modal.classList.contains("hidden");
+      modal.classList.remove("hidden");
+      if (wasHidden) history.pushState({ modal: "a4Pdf" }, "");
+
+      a4InitGestures();
+      refreshA4Viewer(true);
+    }
+
+    function closeA4PdfModal() {
+      const modal = document.getElementById("a4PdfModal");
+      if (modal && !modal.classList.contains("hidden")) {
+        history.back();
+      }
+    }
+
+    function setA4LineFilter(val) {
+      if (!a4Ctx) return;
+      a4Ctx.lineFilter = val;
+      document.querySelectorAll("#a4LineFilterGroup .a4-filter-pill").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.line === val);
+      });
+      refreshA4Viewer(false);
+    }
+
+    function onA4PhotosToggle(checked) {
+      if (!a4Ctx) return;
+      a4Ctx.includePhotos = !!checked;
+      refreshA4Viewer(false);
+    }
+
+    function refreshA4Viewer(resetZoom = false) {
+      if (!a4Ctx || typeof a4Ctx.renderBodyFn !== "function") return;
+      const bodyHtml = a4Ctx.renderBodyFn({
+        lineFilter: a4Ctx.lineFilter,
+        includePhotos: a4Ctx.includePhotos
+      });
+      a4Ctx.currentBodyHtml = bodyHtml;
+      const paper = document.getElementById("a4Paper");
+      paper.innerHTML = `<div class="a4-doc">${bodyHtml}</div>`;
+
+      // Update sizer height when images finish loading
+      paper.querySelectorAll("img").forEach(img => {
+        if (!img.complete) {
+          img.addEventListener("load", () => a4ApplyScale(), { once: true });
+          img.addEventListener("error", () => a4ApplyScale(), { once: true });
+        }
+      });
+
+      requestAnimationFrame(() => {
+        if (resetZoom) a4FitWidth();
+        else a4ApplyScale();
+      });
+    }
+
+    function a4BaseWidth() {
+      return (a4Ctx && a4Ctx.orientation === "landscape") ? 1123 : 794;
+    }
+
+    function a4FitWidth() {
+      const scrollEl = document.getElementById("a4Scroll");
+      if (!scrollEl) return;
+      const avail = Math.max(220, scrollEl.clientWidth - 28);
+      const baseW = a4BaseWidth();
+      a4Zoom = Math.min(1.25, Math.max(0.24, avail / baseW));
+      a4ApplyScale();
+      scrollEl.scrollTop = 0;
+      scrollEl.scrollLeft = 0;
+    }
+
+    function a4StepZoom(delta) {
+      a4Zoom = Math.min(2.2, Math.max(0.24, Math.round((a4Zoom + delta) * 100) / 100));
+      a4ApplyScale();
+    }
+
+    function a4ApplyScale() {
+      const paper = document.getElementById("a4Paper");
+      const wrap = document.getElementById("a4ScaleWrap");
+      const sizer = document.getElementById("a4Sizer");
+      const pctBtn = document.getElementById("a4ZoomPctBtn");
+      if (!paper || !wrap || !sizer) return;
+      const baseW = a4BaseWidth();
+      const baseH = Math.max(paper.offsetHeight || 1123, a4Ctx && a4Ctx.orientation === "landscape" ? 794 : 1123);
+      wrap.style.width = baseW + "px";
+      wrap.style.transform = `scale(${a4Zoom})`;
+      sizer.style.width = Math.ceil(baseW * a4Zoom) + "px";
+      sizer.style.height = Math.ceil(baseH * a4Zoom) + "px";
+      if (pctBtn) pctBtn.textContent = `${Math.round(a4Zoom * 100)}%`;
+    }
+
+    function a4InitGestures() {
+      if (a4TouchInitDone) return;
+      a4TouchInitDone = true;
+      const scrollEl = document.getElementById("a4Scroll");
+      const paperEl = document.getElementById("a4Paper");
+      if (typeof ResizeObserver !== "undefined" && paperEl) {
+        a4PaperResizeObserver = new ResizeObserver(() => {
+          if (!document.getElementById("a4PdfModal").classList.contains("hidden")) a4ApplyScale();
+        });
+        a4PaperResizeObserver.observe(paperEl);
+      }
+      window.addEventListener("resize", () => {
+        if (!document.getElementById("a4PdfModal").classList.contains("hidden")) a4FitWidth();
+      });
+      if (!scrollEl) return;
+      let pinchStartDist = 0;
+      let pinchStartZoom = 1;
+      scrollEl.addEventListener("touchstart", (e) => {
+        if (e.touches.length === 2) {
+          pinchStartDist = Math.hypot(
+            e.touches[0].clientX - e.touches[1].clientX,
+            e.touches[0].clientY - e.touches[1].clientY
+          );
+          pinchStartZoom = a4Zoom;
+        }
+      }, { passive: true });
+      scrollEl.addEventListener("touchmove", (e) => {
+        if (e.touches.length === 2 && pinchStartDist > 0) {
+          const dist = Math.hypot(
+            e.touches[0].clientX - e.touches[1].clientX,
+            e.touches[0].clientY - e.touches[1].clientY
+          );
+          a4Zoom = Math.min(2.2, Math.max(0.24, pinchStartZoom * (dist / pinchStartDist)));
+          a4ApplyScale();
+        }
+      }, { passive: true });
+      scrollEl.addEventListener("touchend", () => { pinchStartDist = 0; }, { passive: true });
+    }
+
+    async function generateA4PdfBlob() {
+      if (!a4Ctx) throw new Error("No A4 document loaded");
+      if (typeof html2pdf === "undefined") {
+        throw new Error("PDF generator library unavailable offline — use Print A4 instead");
+      }
+      const orient = a4Ctx.orientation === "landscape" ? "landscape" : "portrait";
+      const baseW = orient === "landscape" ? 1123 : 794;
+      const fileName = a4Ctx.getFileName(a4Ctx);
+
+      // Build an unscaled offscreen clone so CSS preview zoom never distorts PDF layout
+      const host = document.createElement("div");
+      host.style.cssText = `position:fixed; left:-99999px; top:0; width:${baseW}px; background:#ffffff; z-index:-1; pointer-events:none;`;
+      const clone = document.createElement("div");
+      clone.className = "a4-doc";
+      clone.style.cssText = `width:${baseW}px; padding:0; margin:0; background:#ffffff;`;
+      clone.innerHTML = a4Ctx.currentBodyHtml || "";
+      host.appendChild(clone);
+      document.body.appendChild(host);
+
+      try {
+        // Wait for images in the offscreen clone to settle
+        const imgs = Array.from(clone.querySelectorAll("img"));
+        await Promise.all(imgs.map(img => new Promise(resolve => {
+          if (img.src && /^https?:/i.test(img.src)) img.crossOrigin = "anonymous";
+          if (img.complete) return resolve();
+          img.addEventListener("load", resolve, { once: true });
+          img.addEventListener("error", resolve, { once: true });
+          setTimeout(resolve, 2500);
+        })));
+
+        const blob = await html2pdf()
+          .set({
+            margin: [10, 10, 10, 10],
+            filename: fileName,
+            image: { type: "jpeg", quality: 0.92 },
+            html2canvas: {
+              scale: 2,
+              useCORS: true,
+              allowTaint: false,
+              backgroundColor: "#ffffff",
+              windowWidth: baseW,
+              logging: false
+            },
+            jsPDF: { unit: "mm", format: "a4", orientation: orient },
+            pagebreak: {
+              mode: ["css", "legacy"],
+              avoid: [".a4-hl-card", ".a4-photo-item", ".a4-note-box", ".a4-table tr", ".md-table tr"]
+            }
+          })
+          .from(clone)
+          .outputPdf("blob");
+
+        return { blob, fileName };
+      } finally {
+        host.remove();
+      }
+    }
+
+    function triggerBlobDownload(blob, fileName) {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = fileName;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 4000);
+    }
+
+    async function downloadA4Pdf() {
+      const btn = document.getElementById("a4BtnDownload");
+      const orig = btn.innerHTML;
+      btn.disabled = true;
+      btn.innerHTML = "⏳ Generating...";
+      try {
+        const { blob, fileName } = await generateA4PdfBlob();
+        triggerBlobDownload(blob, fileName);
+        showToast(`✓ Downloaded ${fileName}`);
+      } catch (err) {
+        console.error("A4 PDF download error:", err);
+        showToast(err && err.message ? err.message : "Failed to generate PDF");
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = orig;
+      }
+    }
+
+    async function shareA4Pdf() {
+      const btn = document.getElementById("a4BtnShare");
+      const orig = btn.innerHTML;
+      btn.disabled = true;
+      btn.innerHTML = "⏳ Preparing...";
+      try {
+        const { blob, fileName } = await generateA4PdfBlob();
+        const file = new File([blob], fileName, { type: "application/pdf" });
+        if (navigator.share && navigator.canShare && navigator.canShare({ files: [file] })) {
+          try {
+            await navigator.share({ files: [file], title: a4Ctx.title || fileName });
+            showToast("✓ PDF ready to share");
+          } catch (shareErr) {
+            if (shareErr && shareErr.name !== "AbortError") {
+              triggerBlobDownload(blob, fileName);
+              showToast("PDF downloaded — attach in WhatsApp or email");
+            }
+          }
+        } else {
+          triggerBlobDownload(blob, fileName);
+          showToast("PDF downloaded — attach in WhatsApp or email");
+        }
+      } catch (err) {
+        console.error("A4 PDF share error:", err);
+        showToast(err && err.message ? err.message : "Failed to prepare PDF");
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = orig;
+      }
+    }
+
+    function saveCurrentA4ToDrive() {
+      if (a4Ctx && typeof a4Ctx.driveSaveFn === "function") {
+        a4Ctx.driveSaveFn();
+      }
+    }
+
+    function printCurrentA4Pdf() {
+      if (!a4Ctx) return;
+      const win = window.open("", "_blank");
+      if (!win) return showToast("Please allow popups to print A4 PDF");
+      const html = buildA4StandaloneHtml(a4Ctx.currentBodyHtml, a4Ctx.title, a4Ctx.orientation);
+      win.document.open();
+      win.document.write(html);
+      win.document.close();
+      win.focus();
+      setTimeout(() => win.print(), 350);
     }
 
     // ==================== QC SUMMARY REPORT MODULE (PER SHIFT) ====================
