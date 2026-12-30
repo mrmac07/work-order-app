@@ -746,14 +746,33 @@
       page-break-inside: avoid; break-inside: avoid;
     }
     .a4-hl-title { font-size: 12.5px; font-weight: 800; color: #b91c1c; margin-bottom: 4px; }
-    .a4-photo-group { margin-bottom: 10px; page-break-inside: avoid; break-inside: avoid; }
-    .a4-photo-label { font-size: 11.5px; font-weight: 700; color: #1e293b; margin-bottom: 5px; }
+    .a4-photo-group { margin-bottom: 12px; page-break-inside: avoid; break-inside: avoid; }
+    .a4-sub-bar, .a4-photo-label {
+      margin: 10px 0 6px; padding: 4px 10px;
+      background: #f8fafc; border: 1px solid #cbd5e1; border-left: 3.5px solid #4f46e5;
+      border-radius: 4px; font-size: 11px; font-weight: 700; color: #1e293b;
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      page-break-after: avoid; break-after: avoid;
+    }
+    .a4-sub-bar.green { border-left-color: #059669; background: #f0fdf4; border-color: #bbf7d0; color: #065f46; }
+    .a4-sub-bar.red { border-left-color: #dc2626; background: #fef2f2; border-color: #fecaca; color: #991b1b; }
+    .a4-sub-bar.purple { border-left-color: #9333ea; background: #faf5ff; border-color: #e9d5ff; color: #6b21a8; }
+    .a4-sub-bar.off { border-left-color: #94a3b8; background: #f8fafc; border-color: #e2e8f0; color: #64748b; }
+    .a4-sub-count {
+      font-size: 10px; font-weight: 700; color: #475569; background: #ffffff;
+      border: 1px solid #cbd5e1; border-radius: 99px; padding: 1px 7px; white-space: nowrap;
+    }
     .a4-photo-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
     .a4-photo-item {
-      border: 1px solid #cbd5e1; border-radius: 6px; overflow: hidden; background: #f8fafc;
-      padding: 3px; text-align: center; page-break-inside: avoid; break-inside: avoid;
+      border: 1px solid #cbd5e1; border-radius: 6px; overflow: hidden; background: #ffffff;
+      padding: 4px; height: 185px;
+      display: flex; align-items: center; justify-content: center;
+      page-break-inside: avoid; break-inside: avoid;
     }
-    .a4-photo-item img { width: 100%; height: 150px; object-fit: cover; display: block; border-radius: 4px; }
+    .a4-photo-item img {
+      width: auto; height: auto; max-width: 100%; max-height: 100%;
+      object-fit: contain; display: block; border-radius: 3px;
+    }
     .a4-empty { color: #64748b; font-style: italic; font-size: 11.5px; padding: 6px 2px; }
     .a4-footer {
       margin-top: 18px; padding-top: 8px; border-top: 1px solid #cbd5e1;
@@ -3487,6 +3506,15 @@
       });
     }
 
+    function readFileAsDataUrl(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = () => reject(new Error("Could not read original image file"));
+        reader.readAsDataURL(file);
+      });
+    }
+
     function resizeLoadedImg(img, maxWidth, quality, grayscale = false) {
       let w = img.width, h = img.height;
       if (w > maxWidth) { h = Math.round((h * maxWidth) / w); w = maxWidth; }
@@ -4092,6 +4120,11 @@
       woList.forEach((wo, idx) => renderPhotoGrid(`fgGrid_${lineKey}_${idx}`, wo.fgPhotos || [], "fg", lineKey, idx));
     }
 
+    function openZoomForItem(itemId, fallbackSrc) {
+      const src = imgCacheMem["orig_" + itemId] || imgCacheMem["fg_hd_" + itemId] || imgCacheMem[itemId] || fallbackSrc || "";
+      if (src) openZoomModal(src);
+    }
+
     function renderPhotoGrid(elId, list, type, lineKey, woIdx) {
       const el = document.getElementById(elId);
       if (!el) return;
@@ -4102,7 +4135,7 @@
       }
       el.innerHTML = list.map((item, idx) => {
         const previewSrc = imgCacheMem[item.id] || item.thumb || (item.fileId ? `https://drive.google.com/thumbnail?id=${item.fileId}&sz=w400` : '');
-        const fullSrc = imgCacheMem[item.id] || item.thumb || (item.fileId ? `https://drive.google.com/thumbnail?id=${item.fileId}&sz=w1600` : '');
+        const fallbackFull = item.fileId ? `https://drive.google.com/thumbnail?id=${item.fileId}&sz=w2400` : '';
         const isUploading = typeof item.uploadPct === "number" && item.uploadPct < 100;
         let delCall = "";
         if (type === "mesh") delCall = `deleteMeshPhoto('${lineKey}', ${idx})`;
@@ -4110,7 +4143,7 @@
         else if (type === "hl") delCall = `deleteHighlightPhoto(${woIdx}, ${idx})`;
         return `
           <div class="mesh-thumb">
-            <img src="${previewSrc}" alt="Photo ${idx+1}" onclick="openZoomModal('${fullSrc}')" />
+            <img src="${previewSrc}" alt="Photo ${idx+1}" onclick="openZoomForItem('${item.id}', '${fallbackFull}')" />
             ${locked ? "" : `<button class="mesh-del" onclick="${delCall}">✕</button>`}
             ${item.imageUrl ? `<a class="mesh-drive-badge" href="${item.imageUrl}" target="_blank">Drive ↗</a>` : ''}
             ${isUploading ? `
@@ -4142,11 +4175,12 @@
       const lineLabel = lineKey === "line1" ? "Line 1" : "Line 2";
 
       for (let i = 0; i < files.length; i++) {
-        const loaded = await loadImageOnce(files[i]);
+        const [origDataUrl, loaded] = await Promise.all([readFileAsDataUrl(files[i]), loadImageOnce(files[i])]);
         const thumb = resizeLoadedImg(loaded, 360, 0.70, false);
-        const full = resizeLoadedImg(loaded, 1000, 0.72, false);
+        const origMime = files[i].type || "image/jpeg";
         const item = { id: "mesh_" + Date.now() + "_" + i + "_" + Math.floor(Math.random()*99), thumb, imageUrl: "", fileId: "", uploadPct: scriptUrl ? 5 : 100 };
         await cacheImg(item.id, thumb);
+        await cacheImg("orig_" + item.id, origDataUrl);
         shift.sifterMesh[lineKey].push(item);
         saveLocal();
         if (currentView === "sifter") renderAllPicturesView();
@@ -4154,7 +4188,7 @@
         if (scriptUrl) {
           enqueueUpload(() => uploadJsonWithProgress(scriptUrl, {
             action: "upload_mesh_picture", shiftName: shift.name, lineName: lineLabel,
-            mimeType: "image/jpeg", imageBase64: full.split(",")[1]
+            mimeType: origMime, imageBase64: origDataUrl.split(",")[1]
           }, (pct) => { item.uploadPct = pct; updatePhotoProgressDom(item.id, pct); })
           .then(json => {
             item.uploadPct = 100;
@@ -4179,13 +4213,14 @@
       const woLabel = wo.orderNo || `WO_${woIdx + 1}`;
 
       for (let i = 0; i < files.length; i++) {
-        const loaded = await loadImageOnce(files[i]);
+        const [origDataUrl, loaded] = await Promise.all([readFileAsDataUrl(files[i]), loadImageOnce(files[i])]);
         const thumb = resizeLoadedImg(loaded, 360, 0.70, false);
-        const full = resizeLoadedImg(loaded, 1000, 0.72, false);
+        const origMime = files[i].type || "image/jpeg";
         const qcPreset = typeof qcGetImagePreset === "function" ? qcGetImagePreset() : { maxDim: 1920, quality: 0.88 };
         const fullHd = resizeLoadedImg(loaded, qcPreset.maxDim, qcPreset.quality, false);
         const item = { id: "fg_" + Date.now() + "_" + i + "_" + Math.floor(Math.random()*99), thumb, imageUrl: "", fileId: "", uploadPct: scriptUrl ? 5 : 100 };
         await cacheImg(item.id, thumb);
+        await cacheImg("orig_" + item.id, origDataUrl);
         await cacheImg("fg_hd_" + item.id, fullHd);
         wo.fgPhotos.push(item);
         saveLocal();
@@ -4194,7 +4229,7 @@
         if (scriptUrl) {
           enqueueUpload(() => uploadJsonWithProgress(scriptUrl, {
             action: "upload_fg_picture", shiftName: shift.name, lineName: lineLabel, woName: woLabel,
-            mimeType: "image/jpeg", imageBase64: full.split(",")[1]
+            mimeType: origMime, imageBase64: origDataUrl.split(",")[1]
           }, (pct) => { item.uploadPct = pct; updatePhotoProgressDom(item.id, pct); })
           .then(json => {
             item.uploadPct = 100;
@@ -4380,11 +4415,12 @@
       if (!hl) return;
 
       for (let i = 0; i < files.length; i++) {
-        const loaded = await loadImageOnce(files[i]);
+        const [origDataUrl, loaded] = await Promise.all([readFileAsDataUrl(files[i]), loadImageOnce(files[i])]);
         const thumb = resizeLoadedImg(loaded, 360, 0.70, false);
-        const full = resizeLoadedImg(loaded, 1000, 0.72, false);
+        const origMime = files[i].type || "image/jpeg";
         const item = { id: "hlp_" + Date.now() + "_" + i + "_" + Math.floor(Math.random()*99), thumb, imageUrl: "", fileId: "", uploadPct: scriptUrl ? 5 : 100 };
         await cacheImg(item.id, thumb);
+        await cacheImg("orig_" + item.id, origDataUrl);
         hl.photos.push(item);
         saveLocal();
         if (currentView === "highlights") renderPhotoGrid(`hlGrid_${hlIdx}`, hl.photos, "hl", "", hlIdx);
@@ -4392,7 +4428,7 @@
         if (scriptUrl) {
           enqueueUpload(() => uploadJsonWithProgress(scriptUrl, {
             action: "upload_highlight_photo", shiftName: shift.name, hlTitle: hl.title,
-            mimeType: "image/jpeg", imageBase64: full.split(",")[1]
+            mimeType: origMime, imageBase64: origDataUrl.split(",")[1]
           }, (pct) => { item.uploadPct = pct; updatePhotoProgressDom(item.id, pct); })
           .then(json => {
             item.uploadPct = 100;
@@ -4890,12 +4926,12 @@
       }
       el.innerHTML = list.map((item, idx) => {
         const previewSrc = imgCacheMem[item.id] || item.thumb || (item.fileId ? `https://drive.google.com/thumbnail?id=${item.fileId}&sz=w400` : '');
-        const fullSrc = imgCacheMem[item.id] || item.thumb || (item.fileId ? `https://drive.google.com/thumbnail?id=${item.fileId}&sz=w1600` : '');
+        const fallbackFull = item.fileId ? `https://drive.google.com/thumbnail?id=${item.fileId}&sz=w2400` : '';
         const isUploading = typeof item.uploadPct === "number" && item.uploadPct < 100;
         const delCall = parentIdx !== null ? `${onDelFnName}(${parentIdx}, ${idx})` : `${onDelFnName}(${idx})`;
         return `
           <div class="mesh-thumb">
-            <img src="${previewSrc}" alt="Photo ${idx+1}" onclick="openZoomModal('${fullSrc}')" />
+            <img src="${previewSrc}" alt="Photo ${idx+1}" onclick="openZoomForItem('${item.id}', '${fallbackFull}')" />
             ${locked ? "" : `<button class="mesh-del" onclick="${delCall}">✕</button>`}
             ${item.imageUrl ? `<a class="mesh-drive-badge" href="${item.imageUrl}" target="_blank">Drive ↗</a>` : ''}
             ${isUploading ? `
@@ -4920,11 +4956,12 @@
       const wo = getActiveL3Wo();
       const sh = getActiveL3Shift();
       for (let i = 0; i < files.length; i++) {
-        const loaded = await loadImageOnce(files[i]);
+        const [origDataUrl, loaded] = await Promise.all([readFileAsDataUrl(files[i]), loadImageOnce(files[i])]);
         const thumb = resizeLoadedImg(loaded, 360, 0.70, false);
-        const full = resizeLoadedImg(loaded, 1000, 0.72, false);
+        const origMime = files[i].type || "image/jpeg";
         const item = { id: "l3p_" + Date.now() + "_" + i + "_" + Math.floor(Math.random()*99), thumb, imageUrl: "", fileId: "", uploadPct: scriptUrl ? 5 : 100 };
         await cacheImg(item.id, thumb);
+        await cacheImg("orig_" + item.id, origDataUrl);
         sh.photos.push(item);
         saveL3Local();
         if (currentView === "l3-photos") renderL3PhotosGrid();
@@ -4932,7 +4969,7 @@
         if (scriptUrl) {
           enqueueUpload(() => uploadJsonWithProgress(scriptUrl, {
             action: "l3_upload_photo", woFolder: getL3WoFolderName(wo), shiftName: sh.name,
-            mimeType: "image/jpeg", imageBase64: full.split(",")[1]
+            mimeType: origMime, imageBase64: origDataUrl.split(",")[1]
           }, (pct) => { item.uploadPct = pct; updatePhotoProgressDom(item.id, pct); })
           .then(json => {
             item.uploadPct = 100;
@@ -5066,11 +5103,12 @@
       const lotFolder = (rej.lotNo || `Lot_${rejIdx + 1}`).trim();
 
       for (let i = 0; i < files.length; i++) {
-        const loaded = await loadImageOnce(files[i]);
+        const [origDataUrl, loaded] = await Promise.all([readFileAsDataUrl(files[i]), loadImageOnce(files[i])]);
         const thumb = resizeLoadedImg(loaded, 360, 0.70, false);
-        const full = resizeLoadedImg(loaded, 1000, 0.72, false);
+        const origMime = files[i].type || "image/jpeg";
         const item = { id: "l3rp_" + Date.now() + "_" + i + "_" + Math.floor(Math.random()*99), thumb, imageUrl: "", fileId: "", uploadPct: scriptUrl ? 5 : 100 };
         await cacheImg(item.id, thumb);
+        await cacheImg("orig_" + item.id, origDataUrl);
         rej.photos.push(item);
         saveL3Local();
         if (currentView === "l3-rejections") renderL3PhotoItems(`l3RejGrid_${rejIdx}`, rej.photos, "deleteL3RejPhoto", rejIdx);
@@ -5078,7 +5116,7 @@
         if (scriptUrl) {
           enqueueUpload(() => uploadJsonWithProgress(scriptUrl, {
             action: "l3_upload_rej_photo", woFolder: getL3WoFolderName(wo), shiftName: sh.name, lotNo: lotFolder,
-            mimeType: "image/jpeg", imageBase64: full.split(",")[1]
+            mimeType: origMime, imageBase64: origDataUrl.split(",")[1]
           }, (pct) => { item.uploadPct = pct; updatePhotoProgressDom(item.id, pct); })
           .then(json => {
             item.uploadPct = 100;
@@ -5129,8 +5167,9 @@
             const src = a4ResolvePhotoSrc(p, false);
             return src ? `<div class="a4-photo-item"><img src="${src}" alt="Rejection photo ${idx + 1}" /></div>` : "";
           }).filter(Boolean).join("");
+          const cnt = (r.photos || []).length;
           return cards
-            ? `<div class="a4-photo-group"><div class="a4-photo-label">Lot: ${a4Esc(r.lotNo || "N/A")}${r.reason ? " — " + a4Esc(r.reason) : ""}</div><div class="a4-photo-grid">${cards}</div></div>`
+            ? `<div class="a4-photo-group"><div class="a4-sub-bar purple"><span>Lot: ${a4Esc(r.lotNo || "N/A")}${r.reason ? " — " + a4Esc(r.reason) : ""}</span><span class="a4-sub-count">${cnt} photo${cnt === 1 ? "" : "s"}</span></div><div class="a4-photo-grid">${cards}</div></div>`
             : "";
         }).filter(Boolean).join("");
         if (photoBlocks) {
@@ -5326,11 +5365,12 @@
       const sh = getActiveL3Shift();
       const hl = sh.highlights[hlIdx];
       for (let i = 0; i < files.length; i++) {
-        const loaded = await loadImageOnce(files[i]);
+        const [origDataUrl, loaded] = await Promise.all([readFileAsDataUrl(files[i]), loadImageOnce(files[i])]);
         const thumb = resizeLoadedImg(loaded, 360, 0.70, false);
-        const full = resizeLoadedImg(loaded, 1000, 0.72, false);
+        const origMime = files[i].type || "image/jpeg";
         const item = { id: "l3hp_" + Date.now() + "_" + i + "_" + Math.floor(Math.random()*99), thumb, imageUrl: "", fileId: "", uploadPct: scriptUrl ? 5 : 100 };
         await cacheImg(item.id, thumb);
+        await cacheImg("orig_" + item.id, origDataUrl);
         hl.photos.push(item);
         saveL3Local();
         if (currentView === "l3-highlights") renderL3PhotoItems(`l3HlGrid_${hlIdx}`, hl.photos, "deleteL3HlPhoto", hlIdx);
@@ -5338,7 +5378,7 @@
         if (scriptUrl) {
           enqueueUpload(() => uploadJsonWithProgress(scriptUrl, {
             action: "l3_upload_hl_photo", woFolder: getL3WoFolderName(wo), shiftName: sh.name, hlTitle: hl.title,
-            mimeType: "image/jpeg", imageBase64: full.split(",")[1]
+            mimeType: origMime, imageBase64: origDataUrl.split(",")[1]
           }, (pct) => { item.uploadPct = pct; updatePhotoProgressDom(item.id, pct); })
           .then(json => {
             item.uploadPct = 100;
@@ -5537,10 +5577,10 @@
         const remKey = lineName === "Line 1" ? "line1" : "line2";
         const rem = ((s.mdRemarks && s.mdRemarks[remKey]) || "").trim();
         if (!isActive && !lineRows.length && !rem) {
-          mdBlocks += `<div class="a4-photo-label" style="margin-top:6px;">${lineName} — <span style="font-weight:400; color:#64748b; font-style:italic;">No Production</span></div>`;
+          mdBlocks += `<div class="a4-sub-bar off"><span>${lineName} — Metal Detector Log</span><span class="a4-sub-count">No Production</span></div>`;
           return;
         }
-        mdBlocks += `<div class="a4-photo-label" style="margin-top:8px;">${lineName} — Metal Detector Log (${lineRows.length} test${lineRows.length === 1 ? "" : "s"})</div>`;
+        mdBlocks += `<div class="a4-sub-bar green"><span>${lineName} — Metal Detector Log</span><span class="a4-sub-count">${lineRows.length} test${lineRows.length === 1 ? "" : "s"}</span></div>`;
         mdBlocks += buildMdTableHtml(lineName, true);
       };
       if (showL1) addMdBlock("Line 1", s.line1Active);
@@ -5575,7 +5615,10 @@
               const src = a4ResolvePhotoSrc(p, false);
               return src ? `<div class="a4-photo-item"><img src="${src}" alt="Highlight photo ${i + 1}" /></div>` : "";
             }).filter(Boolean).join("");
-            if (cards) hlPhotosHtml = `<div class="a4-photo-grid" style="margin-top:7px;">${cards}</div>`;
+            if (cards) {
+              const pCnt = (hl.photos || []).length;
+              hlPhotosHtml = `<div class="a4-sub-bar red" style="margin-top:7px;"><span>Incident Photos</span><span class="a4-sub-count">${pCnt} photo${pCnt === 1 ? "" : "s"}</span></div><div class="a4-photo-grid">${cards}</div>`;
+            }
           }
           return `
             <div class="a4-hl-card">
@@ -5604,12 +5647,13 @@
             return src ? `<div class="a4-photo-item"><img src="${src}" alt="${a4Esc(label)} ${i + 1}" /></div>` : "";
           }).filter(Boolean).join("");
           if (cards) {
-            picGroups.push(`<div class="a4-photo-group"><div class="a4-photo-label">${a4Esc(label)} (${list.length})</div><div class="a4-photo-grid">${cards}</div></div>`);
+            const cnt = (list || []).length;
+            picGroups.push(`<div class="a4-photo-group"><div class="a4-sub-bar"><span>${a4Esc(label)}</span><span class="a4-sub-count">${cnt} photo${cnt === 1 ? "" : "s"}</span></div><div class="a4-photo-grid">${cards}</div></div>`);
           }
         };
 
-        if (showL1) addPhotoGroup("Line 1 — Sifter Mesh Photos", s.sifterMesh.line1, false);
-        if (showL2) addPhotoGroup("Line 2 — Sifter Mesh Photos", s.sifterMesh.line2, false);
+        if (showL1) addPhotoGroup("Line 1 — Sifter Mesh Pictures", s.sifterMesh.line1, false);
+        if (showL2) addPhotoGroup("Line 2 — Sifter Mesh Pictures", s.sifterMesh.line2, false);
 
         const addFgForLine = (lineKey, lineLabel, isActive) => {
           if (!isActive) return;
@@ -5683,7 +5727,10 @@
               const src = a4ResolvePhotoSrc(p, false);
               return src ? `<div class="a4-photo-item"><img src="${src}" alt="Highlight photo ${i + 1}" /></div>` : "";
             }).filter(Boolean).join("");
-            if (cards) hlPhotosHtml = `<div class="a4-photo-grid" style="margin-top:7px;">${cards}</div>`;
+            if (cards) {
+              const pCnt = (hl.photos || []).length;
+              hlPhotosHtml = `<div class="a4-sub-bar red" style="margin-top:7px;"><span>Incident Photos</span><span class="a4-sub-count">${pCnt} photo${pCnt === 1 ? "" : "s"}</span></div><div class="a4-photo-grid">${cards}</div>`;
+            }
           }
           return `
             <div class="a4-hl-card">
@@ -5748,10 +5795,11 @@
 
     function a4ResolvePhotoSrc(p, isFg = false) {
       if (!p) return "";
+      if (imgCacheMem["orig_" + p.id]) return imgCacheMem["orig_" + p.id];
       if (isFg && imgCacheMem["fg_hd_" + p.id]) return imgCacheMem["fg_hd_" + p.id];
       if (imgCacheMem[p.id]) return imgCacheMem[p.id];
       if (p.thumb) return p.thumb;
-      if (p.fileId) return `https://drive.google.com/thumbnail?id=${p.fileId}&sz=w1000`;
+      if (p.fileId) return `https://drive.google.com/thumbnail?id=${p.fileId}&sz=w2400`;
       return "";
     }
 
@@ -5823,11 +5871,16 @@
   .a4-note-box { margin-top: 6px; margin-bottom: 10px; padding: 7px 10px; border: 1px solid #cbd5e1; background: #f8fafc; border-radius: 6px; font-size: 11.5px; page-break-inside: avoid; break-inside: avoid; }
   .a4-hl-card { border: 1px solid #fecaca; background: #fff; border-left: 4px solid #dc2626; border-radius: 6px; padding: 9px 11px; margin-bottom: 9px; page-break-inside: avoid; break-inside: avoid; }
   .a4-hl-title { font-size: 12.5px; font-weight: 800; color: #b91c1c; margin-bottom: 4px; }
-  .a4-photo-group { margin-bottom: 10px; page-break-inside: avoid; break-inside: avoid; }
-  .a4-photo-label { font-size: 11.5px; font-weight: 700; color: #1e293b; margin-bottom: 5px; }
+  .a4-photo-group { margin-bottom: 12px; page-break-inside: avoid; break-inside: avoid; }
+  .a4-sub-bar, .a4-photo-label { margin: 10px 0 6px; padding: 4px 10px; background: #f8fafc; border: 1px solid #cbd5e1; border-left: 3.5px solid #4f46e5; border-radius: 4px; font-size: 11px; font-weight: 700; color: #1e293b; display: flex; align-items: center; justify-content: space-between; gap: 8px; page-break-after: avoid; break-after: avoid; }
+  .a4-sub-bar.green { border-left-color: #059669; background: #f0fdf4; border-color: #bbf7d0; color: #065f46; }
+  .a4-sub-bar.red { border-left-color: #dc2626; background: #fef2f2; border-color: #fecaca; color: #991b1b; }
+  .a4-sub-bar.purple { border-left-color: #9333ea; background: #faf5ff; border-color: #e9d5ff; color: #6b21a8; }
+  .a4-sub-bar.off { border-left-color: #94a3b8; background: #f8fafc; border-color: #e2e8f0; color: #64748b; }
+  .a4-sub-count { font-size: 10px; font-weight: 700; color: #475569; background: #ffffff; border: 1px solid #cbd5e1; border-radius: 99px; padding: 1px 7px; white-space: nowrap; }
   .a4-photo-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-  .a4-photo-item { border: 1px solid #cbd5e1; border-radius: 6px; overflow: hidden; background: #f8fafc; padding: 3px; text-align: center; page-break-inside: avoid; break-inside: avoid; }
-  .a4-photo-item img { width: 100%; height: 150px; object-fit: cover; display: block; border-radius: 4px; }
+  .a4-photo-item { border: 1px solid #cbd5e1; border-radius: 6px; overflow: hidden; background: #ffffff; padding: 4px; height: 185px; display: flex; align-items: center; justify-content: center; page-break-inside: avoid; break-inside: avoid; }
+  .a4-photo-item img { width: auto; height: auto; max-width: 100%; max-height: 100%; object-fit: contain; display: block; border-radius: 3px; }
   .a4-empty { color: #64748b; font-style: italic; font-size: 11.5px; padding: 6px 2px; }
   .a4-footer { margin-top: 18px; padding-top: 8px; border-top: 1px solid #cbd5e1; display: flex; justify-content: space-between; font-size: 10px; color: #64748b; }
 </style>
@@ -6010,15 +6063,16 @@
         throw new Error("PDF generator library unavailable offline — use Print A4 instead");
       }
       const orient = a4Ctx.orientation === "landscape" ? "landscape" : "portrait";
-      const baseW = orient === "landscape" ? 1123 : 794;
+      // Exact printable A4 width at 96dpi with 10mm margins on left & right (190mm portrait, 277mm landscape)
+      const exportW = orient === "landscape" ? 1047 : 718;
       const fileName = a4Ctx.getFileName(a4Ctx);
 
-      // Build an unscaled offscreen clone so CSS preview zoom never distorts PDF layout
+      // Build an unscaled offscreen clone sized to exact A4 printable width so nothing clips on mobile viewports
       const host = document.createElement("div");
-      host.style.cssText = `position:fixed; left:-99999px; top:0; width:${baseW}px; background:#ffffff; z-index:-1; pointer-events:none;`;
+      host.style.cssText = `position:fixed; left:-99999px; top:0; width:${exportW}px; background:#ffffff; z-index:-1; pointer-events:none;`;
       const clone = document.createElement("div");
       clone.className = "a4-doc";
-      clone.style.cssText = `width:${baseW}px; padding:0; margin:0; background:#ffffff;`;
+      clone.style.cssText = `width:${exportW}px; padding:0; margin:0; background:#ffffff; box-sizing:border-box;`;
       clone.innerHTML = a4Ctx.currentBodyHtml || "";
       host.appendChild(clone);
       document.body.appendChild(host);
@@ -6034,17 +6088,22 @@
           setTimeout(resolve, 2500);
         })));
 
+        const contentH = Math.max(clone.scrollHeight || 1040, 800);
+        const maxSafeScale = Math.sqrt(14000000 / (exportW * contentH));
+        const renderScale = Math.max(1.5, Math.min(2.5, Math.floor(maxSafeScale * 4) / 4));
+
         const blob = await html2pdf()
           .set({
             margin: [10, 10, 10, 10],
             filename: fileName,
-            image: { type: "jpeg", quality: 0.92 },
+            image: { type: "jpeg", quality: 0.99 },
             html2canvas: {
-              scale: 2,
+              scale: renderScale,
+              width: exportW,
+              windowWidth: exportW,
               useCORS: true,
               allowTaint: false,
               backgroundColor: "#ffffff",
-              windowWidth: baseW,
               logging: false
             },
             jsPDF: { unit: "mm", format: "a4", orientation: orient },
