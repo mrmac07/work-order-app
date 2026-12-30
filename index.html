@@ -721,16 +721,17 @@
     .a4-doc-pill.ok { background: #dcfce7; color: #166534; border-color: #bbf7d0; }
     .a4-doc-pill.off { background: #f1f5f9; color: #64748b; border-color: #cbd5e1; }
     .a4-sec-title {
-      margin: 16px 0 7px; padding: 5px 10px; background: #f1f5f9; border-left: 4px solid #4f46e5;
-      font-size: 12.5px; font-weight: 800; color: #0f172a; text-transform: uppercase; letter-spacing: 0.3px;
+      margin: 16px 0 8px; padding: 6px 11px; background: #3730a3; border-left: 6px solid #1e1b4b;
+      border-radius: 4px; font-size: 12.5px; font-weight: 800; color: #ffffff;
+      text-transform: uppercase; letter-spacing: 0.35px;
       page-break-after: avoid; break-after: avoid;
     }
-    .a4-sec-title.red { border-left-color: #dc2626; background: #fef2f2; color: #991b1b; }
-    .a4-sec-title.green { border-left-color: #059669; background: #ecfdf5; color: #065f46; }
-    .a4-sec-title.purple { border-left-color: #9333ea; background: #faf5ff; color: #6b21a8; }
+    .a4-sec-title.red { border-left-color: #7f1d1d; background: #b91c1c; color: #ffffff; }
+    .a4-sec-title.green { border-left-color: #064e3b; background: #047857; color: #ffffff; }
+    .a4-sec-title.purple { border-left-color: #581c87; background: #7e22ce; color: #ffffff; }
     .a4-table { width: 100%; border-collapse: collapse; font-size: 11px; margin-bottom: 10px; }
     .a4-table th, .a4-table td { border: 1px solid #334155; padding: 5px 6px; text-align: center; vertical-align: middle; }
-    .a4-table th { background: #f8fafc; font-weight: 700; color: #0f172a; }
+    .a4-table th { background: #e2e8f0; font-weight: 800; color: #0f172a; }
     .a4-table tr { page-break-inside: avoid; break-inside: avoid; }
     .a4-table td.left { text-align: left; }
     .a4-doc .md-table { min-width: 0; width: 100%; font-size: 10.5px; margin-bottom: 8px; }
@@ -741,26 +742,26 @@
       page-break-inside: avoid; break-inside: avoid;
     }
     .a4-hl-card {
-      border: 1px solid #fecaca; background: #fff; border-left: 4px solid #dc2626;
+      border: 1px solid #fca5a5; background: #fff; border-left: 5px solid #dc2626;
       border-radius: 6px; padding: 9px 11px; margin-bottom: 9px;
       page-break-inside: avoid; break-inside: avoid;
     }
     .a4-hl-title { font-size: 12.5px; font-weight: 800; color: #b91c1c; margin-bottom: 4px; }
     .a4-photo-group { margin-bottom: 12px; page-break-inside: avoid; break-inside: avoid; }
     .a4-sub-bar, .a4-photo-label {
-      margin: 10px 0 6px; padding: 4px 10px;
-      background: #f8fafc; border: 1px solid #cbd5e1; border-left: 3.5px solid #4f46e5;
-      border-radius: 4px; font-size: 11px; font-weight: 700; color: #1e293b;
+      margin: 10px 0 6px; padding: 5px 10px;
+      background: #c7d2fe; border: 1.5px solid #6366f1; border-left: 6px solid #4338ca;
+      border-radius: 4px; font-size: 11.5px; font-weight: 800; color: #1e1b4b;
       display: flex; align-items: center; justify-content: space-between; gap: 8px;
       page-break-after: avoid; break-after: avoid;
     }
-    .a4-sub-bar.green { border-left-color: #059669; background: #f0fdf4; border-color: #bbf7d0; color: #065f46; }
-    .a4-sub-bar.red { border-left-color: #dc2626; background: #fef2f2; border-color: #fecaca; color: #991b1b; }
-    .a4-sub-bar.purple { border-left-color: #9333ea; background: #faf5ff; border-color: #e9d5ff; color: #6b21a8; }
-    .a4-sub-bar.off { border-left-color: #94a3b8; background: #f8fafc; border-color: #e2e8f0; color: #64748b; }
+    .a4-sub-bar.green { border-left-color: #047857; background: #a7f3d0; border-color: #10b981; color: #064e3b; }
+    .a4-sub-bar.red { border-left-color: #b91c1c; background: #fecaca; border-color: #ef4444; color: #7f1d1d; }
+    .a4-sub-bar.purple { border-left-color: #7e22ce; background: #e9d5ff; border-color: #a855f7; color: #581c87; }
+    .a4-sub-bar.off { border-left-color: #475569; background: #cbd5e1; border-color: #64748b; color: #1e293b; }
     .a4-sub-count {
-      font-size: 10px; font-weight: 700; color: #475569; background: #ffffff;
-      border: 1px solid #cbd5e1; border-radius: 99px; padding: 1px 7px; white-space: nowrap;
+      font-size: 10px; font-weight: 800; color: #0f172a; background: #ffffff;
+      border: 1.5px solid rgba(15, 23, 42, 0.28); border-radius: 99px; padding: 2px 8px; white-space: nowrap;
     }
     .a4-photo-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
     .a4-photo-item {
@@ -5514,6 +5515,29 @@
         badges.join("")
       );
 
+      const inferStartBatchFromCompleted = (completedStr) => {
+        const clean = String(completedStr || "").replace(/[bB]/g, "").trim();
+        if (!clean) return "";
+        if (/^\d+(\.\d+)?$/.test(clean)) {
+          const n = Math.floor(parseFloat(clean));
+          return n > 0 ? "B" + pad3(n + 1) : "";
+        }
+        const tokens = clean.split(/[,;+\s]+/).filter(Boolean);
+        let maxEnd = 0;
+        for (const tok of tokens) {
+          if (tok.includes("-")) {
+            const parts = tok.split("-").map(x => parseInt(x, 10));
+            if (parts.length === 2 && !isNaN(parts[0]) && !isNaN(parts[1])) {
+              maxEnd = Math.max(maxEnd, parts[0], parts[1]);
+            }
+          } else {
+            const n = Math.floor(parseFloat(tok));
+            if (!isNaN(n)) maxEnd = Math.max(maxEnd, n);
+          }
+        }
+        return maxEnd > 0 ? "B" + pad3(maxEnd + 1) : "";
+      };
+
       // 1. Work Orders Summary
       const woRows = [];
       const addLineWoRows = (lineKey, lineLabel, isActive) => {
@@ -5529,9 +5553,38 @@
           return;
         }
         filled.forEach(w => {
-          let modeStr = w.mode === "cont" ? "Cont." : "New";
-          if (w.mode === "cont" && w.remainingMT) modeStr += ` (Rem: ${w.remainingMT} MT)`;
-          if (w.sharedWo) modeStr += " • Shared";
+          const compRaw = String(w.completedInput || w.lastBatch || "").trim();
+          const compCount = parseCompletedBatches(compRaw);
+          const isCont = (w.mode === "continue" || w.mode === "cont") || (!w.mode && (compCount > 0 || (w.remainingMT !== "" && w.remainingMT != null)));
+          const showBal = isCont || !!w.sharedWo;
+
+          let modeTitle = isCont ? "Continue" : "New";
+          if (w.sharedWo) modeTitle += " • Shared";
+          const modeDetails = [];
+          if (showBal && compRaw) {
+            modeDetails.push(compRaw.includes("-") ? `Done: ${compRaw}` : (compCount !== null ? `Done: ${cleanNum(compCount)}B` : `Done: ${compRaw}`));
+          }
+          if (showBal && w.remainingMT !== "" && w.remainingMT != null) {
+            modeDetails.push(`Bal: ${w.remainingMT} MT`);
+          }
+          const modeHtml = `<b>${a4Esc(modeTitle)}</b>${modeDetails.length ? `<div style="font-size:9.5px; color:#334155; margin-top:2px;">${a4Esc(modeDetails.join(" • "))}</div>` : ""}`;
+
+          let startBatchLabel = "—";
+          const rawStart = String(w.startBatch || "").trim();
+          const formatBatchNum = (v) => {
+            const digits = String(v || "").replace(/\D/g, "");
+            return digits ? ("B" + pad3(digits)) : String(v || "").trim();
+          };
+          if (w.showStartBatch && rawStart) {
+            startBatchLabel = formatBatchNum(rawStart);
+          } else if (showBal && compRaw) {
+            startBatchLabel = inferStartBatchFromCompleted(compRaw) || (rawStart ? formatBatchNum(rawStart) : "—");
+          } else if (isCont && rawStart) {
+            startBatchLabel = formatBatchNum(rawStart);
+          } else if (!isCont) {
+            startBatchLabel = "B001";
+          }
+
           woRows.push(`
             <tr>
               <td><b>${lineLabel}</b></td>
@@ -5541,8 +5594,8 @@
               <td class="left">${a4Esc(w.product || "—")}</td>
               <td>${a4Esc(w.origin || "—")}</td>
               <td>${w.totalQtyMT ? a4Esc(w.totalQtyMT) + " MT" : "—"}</td>
-              <td>${a4Esc(modeStr)}</td>
-              <td>${w.showStartBatch && w.startBatch ? a4Esc(w.startBatch) : "—"}</td>
+              <td>${modeHtml}</td>
+              <td><b>${a4Esc(startBatchLabel)}</b></td>
             </tr>
           `);
         });
@@ -5854,30 +5907,30 @@
   .a4-doc-pill { display: inline-block; padding: 2px 8px; border-radius: 99px; font-size: 10.5px; font-weight: 700; background: #e0e7ff; color: #3730a3; border: 1px solid #c7d2fe; }
   .a4-doc-pill.ok { background: #dcfce7; color: #166534; border-color: #bbf7d0; }
   .a4-doc-pill.off { background: #f1f5f9; color: #64748b; border-color: #cbd5e1; }
-  .a4-sec-title { margin: 16px 0 7px; padding: 5px 10px; background: #f1f5f9; border-left: 4px solid #4f46e5; font-size: 12.5px; font-weight: 800; color: #0f172a; text-transform: uppercase; letter-spacing: 0.3px; page-break-after: avoid; break-after: avoid; }
-  .a4-sec-title.red { border-left-color: #dc2626; background: #fef2f2; color: #991b1b; }
-  .a4-sec-title.green { border-left-color: #059669; background: #ecfdf5; color: #065f46; }
-  .a4-sec-title.purple { border-left-color: #9333ea; background: #faf5ff; color: #6b21a8; }
+  .a4-sec-title { margin: 16px 0 8px; padding: 6px 11px; background: #3730a3; border-left: 6px solid #1e1b4b; border-radius: 4px; font-size: 12.5px; font-weight: 800; color: #ffffff; text-transform: uppercase; letter-spacing: 0.35px; page-break-after: avoid; break-after: avoid; }
+  .a4-sec-title.red { border-left-color: #7f1d1d; background: #b91c1c; color: #ffffff; }
+  .a4-sec-title.green { border-left-color: #064e3b; background: #047857; color: #ffffff; }
+  .a4-sec-title.purple { border-left-color: #581c87; background: #7e22ce; color: #ffffff; }
   .a4-table { width: 100%; border-collapse: collapse; font-size: 11px; margin-bottom: 10px; }
   .a4-table th, .a4-table td { border: 1px solid #334155; padding: 5px 6px; text-align: center; vertical-align: middle; }
-  .a4-table th { background: #f8fafc; font-weight: 700; color: #0f172a; }
+  .a4-table th { background: #e2e8f0; font-weight: 800; color: #0f172a; }
   .a4-table tr { page-break-inside: avoid; break-inside: avoid; }
   .a4-table td.left { text-align: left; }
   .md-table { width: 100%; border-collapse: collapse; font-size: 10.5px; background: #fff; margin-bottom: 8px; }
   .md-table th, .md-table td { border: 1px solid #334155; padding: 5px 3px; text-align: center; vertical-align: middle; }
-  .md-table th { background: #f8fafc; font-weight: 700; color: #0f172a; }
+  .md-table th { background: #e2e8f0; font-weight: 800; color: #0f172a; }
   .md-note-cell { text-align: left !important; font-size: 9.8px; line-height: 1.35; font-weight: normal; padding: 5px 7px !important; }
   .md-tick { color: #16a34a; font-weight: 900; font-size: 13px; }
   .a4-note-box { margin-top: 6px; margin-bottom: 10px; padding: 7px 10px; border: 1px solid #cbd5e1; background: #f8fafc; border-radius: 6px; font-size: 11.5px; page-break-inside: avoid; break-inside: avoid; }
-  .a4-hl-card { border: 1px solid #fecaca; background: #fff; border-left: 4px solid #dc2626; border-radius: 6px; padding: 9px 11px; margin-bottom: 9px; page-break-inside: avoid; break-inside: avoid; }
+  .a4-hl-card { border: 1px solid #fca5a5; background: #fff; border-left: 5px solid #dc2626; border-radius: 6px; padding: 9px 11px; margin-bottom: 9px; page-break-inside: avoid; break-inside: avoid; }
   .a4-hl-title { font-size: 12.5px; font-weight: 800; color: #b91c1c; margin-bottom: 4px; }
   .a4-photo-group { margin-bottom: 12px; page-break-inside: avoid; break-inside: avoid; }
-  .a4-sub-bar, .a4-photo-label { margin: 10px 0 6px; padding: 4px 10px; background: #f8fafc; border: 1px solid #cbd5e1; border-left: 3.5px solid #4f46e5; border-radius: 4px; font-size: 11px; font-weight: 700; color: #1e293b; display: flex; align-items: center; justify-content: space-between; gap: 8px; page-break-after: avoid; break-after: avoid; }
-  .a4-sub-bar.green { border-left-color: #059669; background: #f0fdf4; border-color: #bbf7d0; color: #065f46; }
-  .a4-sub-bar.red { border-left-color: #dc2626; background: #fef2f2; border-color: #fecaca; color: #991b1b; }
-  .a4-sub-bar.purple { border-left-color: #9333ea; background: #faf5ff; border-color: #e9d5ff; color: #6b21a8; }
-  .a4-sub-bar.off { border-left-color: #94a3b8; background: #f8fafc; border-color: #e2e8f0; color: #64748b; }
-  .a4-sub-count { font-size: 10px; font-weight: 700; color: #475569; background: #ffffff; border: 1px solid #cbd5e1; border-radius: 99px; padding: 1px 7px; white-space: nowrap; }
+  .a4-sub-bar, .a4-photo-label { margin: 10px 0 6px; padding: 5px 10px; background: #c7d2fe; border: 1.5px solid #6366f1; border-left: 6px solid #4338ca; border-radius: 4px; font-size: 11.5px; font-weight: 800; color: #1e1b4b; display: flex; align-items: center; justify-content: space-between; gap: 8px; page-break-after: avoid; break-after: avoid; }
+  .a4-sub-bar.green { border-left-color: #047857; background: #a7f3d0; border-color: #10b981; color: #064e3b; }
+  .a4-sub-bar.red { border-left-color: #b91c1c; background: #fecaca; border-color: #ef4444; color: #7f1d1d; }
+  .a4-sub-bar.purple { border-left-color: #7e22ce; background: #e9d5ff; border-color: #a855f7; color: #581c87; }
+  .a4-sub-bar.off { border-left-color: #475569; background: #cbd5e1; border-color: #64748b; color: #1e293b; }
+  .a4-sub-count { font-size: 10px; font-weight: 800; color: #0f172a; background: #ffffff; border: 1.5px solid rgba(15, 23, 42, 0.28); border-radius: 99px; padding: 2px 8px; white-space: nowrap; }
   .a4-photo-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
   .a4-photo-item { border: 1px solid #cbd5e1; border-radius: 6px; overflow: hidden; background: #ffffff; padding: 4px; height: 185px; display: flex; align-items: center; justify-content: center; page-break-inside: avoid; break-inside: avoid; }
   .a4-photo-item img { width: auto; height: auto; max-width: 100%; max-height: 100%; object-fit: contain; display: block; border-radius: 3px; }
